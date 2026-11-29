@@ -762,34 +762,8 @@
           : h('p', { className: 'small', text: 'No families yet. Add one below.' })
       ]),
       h('div', { className: 'paths' }, [renderAddFamily(names), renderVolunteers(data.volunteers)]),
-      h('div', { className: 'paths' }, [renderPictures(data), renderReset(data)])
+      renderReset(data)
     );
-  }
-
-  function renderPictures(data) {
-    var missing = data.families.reduce(function (n, f) {
-      return n + f.items.filter(function (it) { return it.link && !it.giftCard && !it.image; }).length;
-    }, 0);
-    var button = h('button', { type: 'button', className: 'btn quiet', text: 'Try again for missing pictures', on: { click: function () {
-      button.disabled = true;
-      button.textContent = 'Asking Amazon…';
-      call('retryImages', state.admin).then(function (result) {
-        renderAdmin(result);
-        var p = result.pictures || {};
-        toast('Got ' + (p.found || 0) + ' of ' + (p.tried || 0) + ' pictures.' + (p.left ? ' Click again for the rest.' : ''));
-      }, function (err) {
-        button.disabled = false;
-        button.textContent = 'Try again for missing pictures';
-        toast(message(err));
-      });
-    } } });
-    if (!missing) button.disabled = true;
-    return h('section', { className: 'path' }, [
-      h('h2', { text: 'Pictures' }),
-      h('p', { className: 'small', text: 'When a family adds an Amazon link, the site grabs the item’s picture, like a text-message link preview. Amazon sometimes says no, so some items have none.' }),
-      h('p', { className: 'small', text: missing ? missing + (missing === 1 ? ' item has' : ' items have') + ' no picture yet.' : 'Every Amazon item has a picture.' }),
-      h('div', null, [button])
-    ]);
   }
 
   // Disables a button while a call runs, then re-renders the panel with what comes back.

@@ -173,13 +173,6 @@
       addresses[name] = String(address).trim();
       return api.getAdmin(key);
     },
-    retryImages: function (key) {
-      admin(key);
-      var tried = items.filter(function (it) { return it.link && !it.giftCard && !it.image; }).length;
-      var data = api.getAdmin(key);
-      data.pictures = { tried: tried, found: 0, left: 0 };
-      return data;
-    },
     setItemStatus: function (key, id, status) {
       admin(key);
       var it = items.filter(function (x) { return x.id === id; })[0];
