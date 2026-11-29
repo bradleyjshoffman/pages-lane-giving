@@ -207,7 +207,7 @@
   .admin-row { display: grid; gap: 10px; }
   .admin-row .who { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
   .admin-row label { display: grid; gap: 4px; font-weight: 700; }
-  .admin-row.unassigned { border-color: var(--berry); }
+  .admin-row.unassigned, .path.unassigned { border-color: var(--berry); }
   .link-row { display: flex; gap: 8px; }
   .link-row input { font-size: .875rem; color: var(--muted); }
   .vols { list-style: none; padding: 0; }
@@ -707,11 +707,43 @@
           : 'You don’t have any families yet. Check back once the organizer assigns you some.' }),
         h('p', { className: 'small', text: 'This page updates as things get covered. Family names are just for you, so please keep them private.' })
       ]),
+      renderMyDropoff(data),
       count > 0 && h('section', null, [
         h('h2', { text: 'Your families' }),
         h('div', { className: 'families' }, data.families.map(renderVolunteerFamily))
       ])
     ]));
+  }
+
+  // Where donors bring things for this volunteer's families. Shown to a donor only after they claim something.
+  function renderMyDropoff(data) {
+    var address = h('input', { name: 'address', maxlength: '200', autocomplete: 'street-address', placeholder: '123 Pages Lane. Porch is fine.', value: data.address || '' });
+    var contact = h('input', { name: 'contact', maxlength: '120', autocomplete: 'tel', placeholder: 'Phone number or email', value: data.contact || '' });
+    var error = h('p', { className: 'error', role: 'alert' });
+    var button = h('button', { type: 'submit', className: 'btn', text: 'Save' });
+    var form = h('form', { className: 'path' + (data.address ? '' : ' unassigned'), novalidate: '' }, [
+      h('h2', { text: 'Your drop-off info' }),
+      h('p', { className: 'small', text: data.address
+        ? 'Donors who say they’ll get something for your families are shown this, so they know where to bring it.'
+        : 'Please add where donors should drop things off. Until you do, donors who claim something for your families are told they’ll get the address later.' }),
+      h('label', null, ['Drop-off address', address, h('span', { className: 'hint', text: 'Add anything helpful, like “porch is fine” or “side door”.' })]),
+      h('label', null, ['Phone or email (optional)', contact, h('span', { className: 'hint', text: 'So donors can reach you about drop-off.' })]),
+      error,
+      button
+    ]);
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      error.textContent = '';
+      button.disabled = true;
+      call('setMyDropoff', state.volunteer, address.value, contact.value).then(function (fresh) {
+        renderVolunteer(fresh);
+        toast('Saved. Donors will see this when they claim something.');
+      }, function (err) {
+        error.textContent = message(err);
+        button.disabled = false;
+      });
+    });
+    return form;
   }
 
   function renderVolunteerFamily(f) {
@@ -954,7 +986,7 @@
 
     return h('div', { className: 'path' }, [
       h('h2', { text: 'Volunteers' }),
-      h('p', { className: 'small', text: 'A donor who claims something sees the drop-off address of that family’s volunteer. Changes save when you leave the box.' }),
+      h('p', { className: 'small', text: 'A donor who claims something sees the drop-off address of that family’s volunteer. Volunteers can set it themselves on their own page, or you can here. Changes save when you leave the box.' }),
       volunteers.length
         ? h('ul', { className: 'vols' }, volunteers.map(function (v) {
             var address = h('input', { value: v.address || '', maxlength: '200', placeholder: 'Drop-off address', 'aria-label': v.name + '’s drop-off address' });

@@ -12,6 +12,7 @@
   ];
   var volunteers = ['Brian Hall', 'Danny Sorensen', 'Sam Carpenter'];
   var addresses = { 'Brian Hall': '123 Sample Street (made up)' };
+  var contacts = {};
   var ADMIN = 'demo-admin-key-0000';
   var items = [
     { id: 'r1', family: 'A', what: 'Lego Classic set', forWhom: 'Son, 9', link: 'https://www.amazon.com/', giftCard: false, store: '', amount: '', priority: 'Top choice', status: 'open' , image: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 72'><rect width='72' height='72' fill='%23f4c430'/><text x='36' y='44' font-size='20' text-anchor='middle' font-family='sans-serif'>pic</text></svg>" },
@@ -116,7 +117,7 @@
       var name = volunteers.filter(function (n) { return volunteerToken(n) === token; })[0];
       if (!name) throw new Error('This link isn\'t working. Check with whoever sent it to you.');
       return {
-        name: name, settings: settings,
+        name: name, settings: settings, address: addresses[name] || '', contact: contacts[name] || '',
         families: families.filter(function (f) { return f.active && same(f.volunteer, name); }).map(function (f) {
           return {
             label: 'Family ' + f.code, name: f.name, notes: f.notes || '',
@@ -128,6 +129,13 @@
           };
         })
       };
+    },
+    setMyDropoff: function (token, address, contact) {
+      var name = volunteers.filter(function (n) { return volunteerToken(n) === token; })[0];
+      if (!name) throw new Error("This link isn't working. Check with whoever sent it to you.");
+      addresses[name] = String(address).trim();
+      contacts[name] = String(contact).trim();
+      return api.getVolunteer(token);
     },
     assignVolunteer: function (key, code, name) {
       admin(key);
@@ -166,7 +174,7 @@
       it.claimedBy = String(name).trim();
       it.claimerContact = String(contact).trim();
       var f = families.filter(function (x) { return x.code === it.family; })[0];
-      return { board: api.getBoard(), dropoff: { volunteer: f.volunteer, address: addresses[f.volunteer] || '', contact: '' } };
+      return { board: api.getBoard(), dropoff: { volunteer: f.volunteer, address: addresses[f.volunteer] || '', contact: contacts[f.volunteer] || '' } };
     },
     setVolunteerAddress: function (key, name, address) {
       admin(key);
