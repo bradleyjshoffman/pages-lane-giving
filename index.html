@@ -304,6 +304,16 @@
     <label data-for="item">Amazon link<input name="link" type="url" inputmode="url" placeholder="Paste the Amazon link"><span class="hint">On Amazon, tap Share, then Copy link, and paste it here.</span></label>
     <label data-for="item">What is it?<input name="what" maxlength="200" placeholder="Lego Classic set, size 8 snow boots…"><span class="hint">A few words so donors know what it is.</span></label>
     <label data-for="gift" hidden>Which store?<input name="store" maxlength="80" placeholder="Target, Walmart, Amazon…"></label>
+    <label data-for="gift" hidden>How much?
+      <select name="amount">
+        <option value="" selected>Choose an amount</option>
+        <option value="20">$20</option>
+        <option value="25">$25</option>
+        <option value="30">$30</option>
+        <option value="40">$40</option>
+        <option value="50">$50</option>
+      </select>
+    </label>
     <label>Who’s it for? (optional)<input name="forWhom" maxlength="60" placeholder="Son, 9 · Mom · Whole family"><span class="hint">Donors see this, so leave out names.</span></label>
     <label>How much does it matter?
       <select name="priority">
@@ -580,6 +590,7 @@
         what: giftCard ? '' : fields.what.value,
         link: giftCard ? '' : fields.link.value,
         store: giftCard ? fields.store.value : '',
+        amount: giftCard ? fields.amount.value : '',
         forWhom: fields.forWhom.value,
         priority: fields.priority.value
       }).then(function (family) {

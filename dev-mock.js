@@ -75,6 +75,7 @@
       var f = family(token);
       var gift = input.kind === 'gift';
       if (gift && !input.store.trim()) throw new Error('Add which store the gift card is for.');
+      if (gift && ['20', '25', '30', '40', '50'].indexOf(String(input.amount)) < 0) throw new Error('Choose how much the gift card should be.');
       var link = gift ? '' : normalizeLink(input.link);
       if (!gift && link === '') throw new Error('Paste the Amazon link for this item. For anything not on Amazon, ask for a gift card instead.');
       if (!gift && (link === null || !isAmazon(link))) throw new Error('That doesn\'t look like an Amazon link. On Amazon, tap Share, then Copy link, and paste it here.');
