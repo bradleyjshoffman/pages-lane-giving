@@ -210,6 +210,10 @@
   .vols { list-style: none; padding: 0; }
   .vols li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
   .vols .count { color: var(--muted); font-size: .9375rem; }
+  .reqs summary { cursor: pointer; font-weight: 700; color: var(--berry); }
+  .reqs .items { margin-top: 6px; }
+  .req-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; text-align: right; }
+  .req-side .btn { padding: 6px 10px; font-size: .9375rem; }
   .vols li { flex-wrap: wrap; }
   .vols .addr { order: 3; flex: 1 1 100%; }
   .vols .addr input { padding: 6px 10px; font-size: .9375rem; }
@@ -473,7 +477,7 @@
           itemDetails(it),
           it.status === 'open'
             ? h('button', { type: 'button', className: 'btn', text: 'I’ll get this', on: { click: function () { openClaim(it); } } })
-            : h('span', { className: 'pill', text: it.status === 'covered' ? 'Covered' : 'Someone’s getting this' })
+            : h('span', { className: 'pill', text: 'Covered' })
         ]);
       }))
     ]);
@@ -777,8 +781,46 @@
       h('label', null, ['Volunteer', select]),
       f.active && !f.volunteer && h('p', { className: 'small', text: 'Donors can’t see this family’s list until it has a volunteer.' }),
       f.link && h('div', { className: 'link-row' }, [link, copy]),
+      f.requests > 0 && renderAdminRequests(f),
       f.requests > 0 && clear
     ]);
+  }
+
+  var ADMIN_STATUS = { open: 'Still needed', claimed: 'A donor is getting it', covered: 'Bought with the fund' };
+  state.openRequests = {};
+
+  // Each request with who's getting it, plus buttons to mark it bought with the fund or reopen it.
+  function renderAdminRequests(f) {
+    var details = h('details', { className: 'reqs' }, [
+      h('summary', { text: 'See requests (' + f.requests + ')' }),
+      h('ul', { className: 'items' }, f.items.map(function (it) {
+        var button;
+        if (it.status === 'open') {
+          button = h('button', { type: 'button', className: 'btn quiet', text: 'Bought with the fund', on: { click: function () {
+            adminAction(button, call('setItemStatus', state.admin, it.id, 'covered'), 'Marked as bought with the fund.');
+          } } });
+        } else {
+          button = h('button', { type: 'button', className: 'linkish', text: 'Reopen', on: { click: function () {
+            var ask = it.status === 'claimed'
+              ? 'Put this back on the list for donors? ' + (it.claimedBy || 'The donor') + ' will no longer be down as getting it.'
+              : 'Put this back on the list for donors?';
+            if (!window.confirm(ask)) return;
+            adminAction(button, call('setItemStatus', state.admin, it.id, 'open'), 'Back on the list.');
+          } } });
+        }
+        return h('li', { className: 'item' + (it.status === 'open' ? '' : ' done') }, [
+          itemDetails(it),
+          h('div', { className: 'req-side' }, [
+            h('span', { className: 'pill', text: ADMIN_STATUS[it.status] }),
+            it.status === 'claimed' && it.claimedBy && h('span', { className: 'small', text: it.claimedBy + (it.claimerContact ? ', ' + it.claimerContact : '') }),
+            button
+          ])
+        ]);
+      }))
+    ]);
+    if (state.openRequests[f.code]) details.open = true;
+    details.addEventListener('toggle', function () { state.openRequests[f.code] = details.open; });
+    return details;
   }
 
   function copyText(text, doneMessage) {

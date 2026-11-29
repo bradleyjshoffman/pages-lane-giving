@@ -100,6 +100,7 @@
         var list = itemsFor(f.code);
         return {
           code: f.code, name: f.name, volunteer: f.volunteer, active: f.active,
+          items: list.map(function (it) { var v = view(it); v.claimedBy = it.claimedBy || ''; v.claimerContact = it.claimerContact || ''; return v; }),
           link: 'https://script.google.com/macros/s/example/exec?f=' + f.token,
           requests: list.length, open: list.filter(function (it) { return it.status === 'open'; }).length
         };
@@ -155,12 +156,22 @@
       if (!it) throw new Error('That item isn\'t on the list anymore.');
       if (it.status !== 'open') throw new Error('Someone just took this one. Could you pick another?');
       it.status = 'claimed';
+      it.claimedBy = String(name).trim();
+      it.claimerContact = String(contact).trim();
       var f = families.filter(function (x) { return x.code === it.family; })[0];
       return { board: api.getBoard(), dropoff: { volunteer: f.volunteer, address: addresses[f.volunteer] || '', contact: '' } };
     },
     setVolunteerAddress: function (key, name, address) {
       admin(key);
       addresses[name] = String(address).trim();
+      return api.getAdmin(key);
+    },
+    setItemStatus: function (key, id, status) {
+      admin(key);
+      var it = items.filter(function (x) { return x.id === id; })[0];
+      if (!it) throw new Error("That request isn't on the list anymore. Reload the page.");
+      it.status = status;
+      if (status === 'open') { it.claimedBy = ''; it.claimerContact = ''; }
       return api.getAdmin(key);
     },
     clearFamilyItems: function (key, code) {
