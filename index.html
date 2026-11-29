@@ -210,6 +210,9 @@
   .vols { list-style: none; padding: 0; }
   .vols li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
   .vols .count { color: var(--muted); font-size: .9375rem; }
+  .vols li { flex-wrap: wrap; }
+  .vols .addr { order: 3; flex: 1 1 100%; }
+  .vols .addr input { padding: 6px 10px; font-size: .9375rem; }
   .vol-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
   .vol-actions .btn { padding: 6px 10px; font-size: .9375rem; }
   textarea {
@@ -258,6 +261,18 @@
       <button type="button" class="btn quiet" id="claim-cancel">Cancel</button>
       <button type="submit" class="btn">Claim it</button>
     </div>
+  </form>
+</dialog>
+
+<dialog id="dropoff-dialog" aria-labelledby="dropoff-title">
+  <form method="dialog">
+    <h2 id="dropoff-title">Thank you! It’s yours to get.</h2>
+    <p id="dropoff-what"></p>
+    <p id="dropoff-where"></p>
+    <p class="category" id="dropoff-address"></p>
+    <p class="small" id="dropoff-contact"></p>
+    <p class="small">Take a screenshot so you have this handy.</p>
+    <div class="actions"><button class="btn" value="ok">Got it</button></div>
   </form>
 </dialog>
 
@@ -403,7 +418,6 @@
   function renderBoard(board) {
     var s = board.settings;
     var giveBy = known(s.giveBy);
-    var dropoff = known(s.dropoff);
     setLede('Help those in your community.' + (giveBy ? ' Give by ' + giveBy + '.' : ''));
     renderFooter(s);
     state.settings = s;
@@ -421,8 +435,8 @@
       h('h2', { text: 'Buy something yourself' }),
       giveBy && h('p', { className: 'by', text: 'By ' + giveBy }),
       h('p', { text: 'Pick something from a list below and tap “I’ll get this” so nobody else buys it too.' }),
-      h('p', { text: dropoff ? 'Bring it unwrapped to ' + dropoff + '.' : 'Bring it unwrapped. We’ll let you know where to drop it off.' }),
-      h('p', { className: 'small', text: 'Volunteers wrap everything and deliver it to the families.' })
+      h('p', { text: 'Once you claim something, we’ll show you where to drop it off: the home of the volunteer who delivers to that family.' }),
+      h('p', { className: 'small', text: 'Volunteers get everything to the families.' })
     ]);
 
     app.replaceChildren(
@@ -461,18 +475,29 @@
 
   function openClaim(item) {
     var s = state.settings || {};
-    var dropoff = known(s.dropoff);
     var giveBy = known(s.giveBy);
     state.claim = item;
     document.getElementById('claim-what').textContent = item.what + (item.giftCard && item.amount ? ' (' + money(item.amount) + ')' : '');
     document.getElementById('claim-note').textContent =
-      'Only the organizer sees your name and contact, to sort out drop-off. ' +
-      (dropoff ? 'Bring it unwrapped to ' + dropoff : 'Bring it unwrapped') + (giveBy ? ' by ' + giveBy + '.' : '.');
+      'Only the organizer sees your name and contact. Next, we’ll show you where to drop it off' + (giveBy ? ' by ' + giveBy + '.' : '.');
     claimError.textContent = '';
     dialog.showModal();
   }
 
   document.getElementById('claim-cancel').addEventListener('click', function () { dialog.close(); });
+
+  // Shown right after a claim: the drop-off spot is that family's volunteer's home.
+  function openDropoff(item, d) {
+    var giveBy = known((state.settings || {}).giveBy);
+    var who = d.volunteer || 'the volunteer';
+    document.getElementById('dropoff-what').textContent = 'You’re getting: ' + item.what + '.';
+    document.getElementById('dropoff-where').textContent = d.address
+      ? 'Please drop it off at ' + who + '’s home' + (giveBy ? ' by ' + giveBy : '') + ':'
+      : 'Please drop it off at ' + who + '’s home' + (giveBy ? ' by ' + giveBy : '') + '. We’ll send you the address.';
+    document.getElementById('dropoff-address').textContent = d.address || '';
+    document.getElementById('dropoff-contact').textContent = d.contact ? 'Questions about drop-off? Contact ' + who + ' at ' + d.contact + '.' : '';
+    document.getElementById('dropoff-dialog').showModal();
+  }
 
   claimForm.addEventListener('submit', function (e) {
     e.preventDefault();
@@ -480,11 +505,12 @@
     button.disabled = true;
     claimError.textContent = '';
     call('claimItem', state.claim.id, document.getElementById('donor-name').value, document.getElementById('donor-contact').value)
-      .then(function (board) {
+      .then(function (result) {
+        var item = state.claim;
         dialog.close();
         claimForm.reset();
-        renderBoard(board);
-        toast('Thank you! It’s yours to get.');
+        renderBoard(result.board);
+        openDropoff(item, result.dropoff || {});
       }, function (err) {
         claimError.textContent = message(err);
         loadBoard();
@@ -611,7 +637,7 @@
       h('div', { className: 'path' }, [
         h('h2', { text: 'Thanks for helping, ' + data.name.split(' ')[0] + '!' }),
         h('p', { text: count
-          ? 'You’re delivering to ' + (count === 1 ? '1 family' : count + ' families') + '. Amazon orders for them will be shipped to your home. Please wrap everything and bring it to them.'
+          ? 'You’re delivering to ' + (count === 1 ? '1 family' : count + ' families') + '. Amazon orders for them will be shipped to your home, and donors may drop things off there too. Please wrap everything and bring it to them.'
           : 'You don’t have any families yet. Check back once the organizer assigns you some.' }),
         h('p', { className: 'small', text: 'This page updates as things get covered. Family names are just for you, so please keep them private.' })
       ]),
@@ -666,8 +692,34 @@
           ? h('div', { className: 'families' }, data.families.map(function (f) { return renderAdminFamily(f, names); }))
           : h('p', { className: 'small', text: 'No families yet. Add one below.' })
       ]),
-      h('div', { className: 'paths' }, [renderAddFamily(names), renderVolunteers(data.volunteers)])
+      h('div', { className: 'paths' }, [renderAddFamily(names), renderVolunteers(data.volunteers)]),
+      renderReset(data)
     );
+  }
+
+  // Disables a button while a call runs, then re-renders the panel with what comes back.
+  function adminAction(button, promise, done) {
+    button.disabled = true;
+    promise.then(function (data) {
+      renderAdmin(data);
+      if (done) toast(done);
+    }, function (err) {
+      button.disabled = false;
+      toast(message(err));
+    });
+  }
+
+  function renderReset(data) {
+    var button = h('button', { type: 'button', className: 'btn', text: 'Remove all families', on: { click: function () {
+      if (!window.confirm('Remove every family and all their requests? Their links stop working. Volunteers stay. This can’t be undone.')) return;
+      adminAction(button, call('resetAll', state.admin), 'All families and requests removed.');
+    } } });
+    if (!data.families.length) button.disabled = true;
+    return h('section', { className: 'path' }, [
+      h('h2', { text: 'Start over' }),
+      h('p', { className: 'small', text: 'Removes every family and all their requests, for example after showing the site with sample data. Volunteers, their links and their addresses stay. New families start again at Family A.' }),
+      h('div', null, [button])
+    ]);
   }
 
   function volunteerSelect(names, current) {
@@ -697,6 +749,10 @@
 
     var link = h('input', { readonly: '', value: f.link || '', 'aria-label': 'Private link for Family ' + f.code });
     var copy = h('button', { type: 'button', className: 'btn quiet', text: 'Copy link', on: { click: function () { copyLink(link); } } });
+    var clear = h('button', { type: 'button', className: 'linkish', text: 'Clear their requests', on: { click: function () {
+      if (!window.confirm('Remove all ' + f.requests + ' requests from Family ' + f.code + '’s list? This can’t be undone.')) return;
+      adminAction(clear, call('clearFamilyItems', state.admin, f.code), 'Family ' + f.code + '’s list is empty now.');
+    } } });
 
     return h('div', { className: 'family admin-row' + (f.active && !f.volunteer ? ' unassigned' : '') }, [
       h('div', { className: 'who' }, [
@@ -708,7 +764,9 @@
         ? f.requests + (f.requests === 1 ? ' request, ' : ' requests, ') + f.open + ' still needed'
         : 'No requests yet' }),
       h('label', null, ['Volunteer', select]),
-      f.link && h('div', { className: 'link-row' }, [link, copy])
+      f.active && !f.volunteer && h('p', { className: 'small', text: 'Donors can’t see this family’s list until it has a volunteer.' }),
+      f.link && h('div', { className: 'link-row' }, [link, copy]),
+      f.requests > 0 && clear
     ]);
   }
 
@@ -789,8 +847,20 @@
 
     return h('div', { className: 'path' }, [
       h('h2', { text: 'Volunteers' }),
+      h('p', { className: 'small', text: 'A donor who claims something sees the drop-off address of that family’s volunteer. Changes save when you leave the box.' }),
       volunteers.length
         ? h('ul', { className: 'vols' }, volunteers.map(function (v) {
+            var address = h('input', { value: v.address || '', maxlength: '200', placeholder: 'Drop-off address', 'aria-label': v.name + '’s drop-off address' });
+            address.addEventListener('change', function () {
+              address.disabled = true;
+              call('setVolunteerAddress', state.admin, v.name, address.value).then(function () {
+                address.disabled = false;
+                toast('Saved ' + v.name + '’s drop-off address.');
+              }, function (err) {
+                address.disabled = false;
+                toast(message(err));
+              });
+            });
             return h('li', null, [
               h('div', null, [
                 h('strong', { text: v.name }),
@@ -798,6 +868,7 @@
                   ? 'Family ' + v.families.join(', ')
                   : 'No families yet' })
               ]),
+              h('div', { className: 'addr' }, [address]),
               h('div', { className: 'vol-actions' }, [
                 v.link && h('button', { type: 'button', className: 'btn quiet', text: 'Copy link', on: { click: function () {
                   copyText(v.link, 'Copied ' + v.name + '’s link. Send it only to them.');

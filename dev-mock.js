@@ -4,13 +4,14 @@
 (function () {
   var settings = {
     giveBy: 'TBD', requestBy: 'TBD', categoryName: 'Pages Lane Community Giving',
-    organizerName: '', organizerContact: '', dropoff: '', leftover: ''
+    organizerName: '', organizerContact: '', leftover: ''
   };
   var families = [
     { code: 'A', token: 'demo-family-a-0000', name: 'Sample family one', volunteer: 'Brian Hall', active: true, notes: 'Made-up delivery note: blue house at the end of the street' },
     { code: 'B', token: 'demo-family-b-0000', name: 'Sample family two', volunteer: '', active: true }
   ];
   var volunteers = ['Brian Hall', 'Danny Sorensen', 'Sam Carpenter'];
+  var addresses = { 'Brian Hall': '123 Sample Street (made up)' };
   var ADMIN = 'demo-admin-key-0000';
   var items = [
     { id: 'r1', family: 'A', what: 'Lego Classic set', forWhom: 'Son, 9', link: 'https://www.amazon.com/', giftCard: false, store: '', amount: '', priority: 'Top choice', status: 'open' },
@@ -58,7 +59,8 @@
     getBoard: function () {
       return {
         settings: settings,
-        families: families.map(function (f) { return { label: 'Family ' + f.code, items: itemsFor(f.code).map(view) }; })
+        families: families.filter(function (f) { return f.volunteer; })
+          .map(function (f) { return { label: 'Family ' + f.code, items: itemsFor(f.code).map(view) }; })
           .filter(function (f) { return f.items.length; })
       };
     },
@@ -104,7 +106,7 @@
       return {
         families: fams,
         volunteers: volunteers.map(function (n) {
-          return { name: n, link: 'https://script.google.com/macros/s/example/exec?v=' + volunteerToken(n), families: fams.filter(function (f) { return same(f.volunteer, n); }).map(function (f) { return f.code; }) };
+          return { name: n, address: addresses[n] || '', link: 'https://bradleyjshoffman.github.io/pages-lane-giving/?v=' + volunteerToken(n), families: fams.filter(function (f) { return same(f.volunteer, n); }).map(function (f) { return f.code; }) };
         })
       };
     },
@@ -152,7 +154,24 @@
       if (!it) throw new Error('That item isn\'t on the list anymore.');
       if (it.status !== 'open') throw new Error('Someone just took this one. Could you pick another?');
       it.status = 'claimed';
-      return api.getBoard();
+      var f = families.filter(function (x) { return x.code === it.family; })[0];
+      return { board: api.getBoard(), dropoff: { volunteer: f.volunteer, address: addresses[f.volunteer] || '', contact: '' } };
+    },
+    setVolunteerAddress: function (key, name, address) {
+      admin(key);
+      addresses[name] = String(address).trim();
+      return api.getAdmin(key);
+    },
+    clearFamilyItems: function (key, code) {
+      admin(key);
+      items = items.filter(function (it) { return it.family !== code; });
+      return api.getAdmin(key);
+    },
+    resetAll: function (key) {
+      admin(key);
+      families = [];
+      items = [];
+      return api.getAdmin(key);
     }
   };
 
