@@ -129,6 +129,9 @@
   }
   .item-main { display: grid; gap: 2px; min-width: 0; flex: 1 1 12rem; overflow-wrap: anywhere; }
   .item .meta { color: var(--muted); font-size: .9375rem; }
+  .item-main.has-img { grid-template-columns: 72px minmax(0, 1fr); gap: 12px; align-items: start; }
+  .item-text { display: grid; gap: 2px; min-width: 0; }
+  .thumb { width: 72px; height: 72px; object-fit: contain; background: #fff; border-radius: 8px; border: 1px solid var(--line); }
   .item a { color: var(--berry); font-weight: 700; font-size: .9375rem; justify-self: start; }
   .item.done strong { color: var(--muted); }
   .pill {
@@ -416,11 +419,17 @@
       it.giftCard && (money(it.amount) || 'Any amount'),
       it.priority
     ].filter(Boolean).join(' · ');
-    return h('div', { className: 'item-main' }, [
+    var text = [
       h('strong', { text: it.what }),
       meta && h('span', { className: 'meta', text: meta }),
       it.link && h('a', { href: it.link, target: '_blank', rel: 'noopener noreferrer', text: 'See it on Amazon' })
-    ]);
+    ];
+    if (!it.image) return h('div', { className: 'item-main' }, text);
+    // The picture Amazon's page offers, like a text-message link preview. Hidden if it won't load.
+    var img = h('img', { className: 'thumb', src: it.image, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' });
+    var box = h('div', { className: 'item-main has-img' }, [img, h('div', { className: 'item-text' }, text)]);
+    img.addEventListener('error', function () { img.remove(); box.classList.remove('has-img'); });
+    return box;
   }
 
   // ---- Donor view ----
@@ -453,8 +462,8 @@
       h('p', { className: 'small', text: 'Volunteers get everything to the families.' })
     ]);
 
-    app.replaceChildren(
-      renderMyClaims(board),
+    var mine = renderMyClaims(board);
+    app.replaceChildren.apply(app, [mine].filter(Boolean).concat([
       h('div', { className: 'paths' }, [giveMoney, buyIt]),
       h('section', null, [
         h('h2', { text: 'What families have asked for' }),
@@ -463,7 +472,7 @@
           ? h('div', { className: 'families' }, board.families.map(renderFamilyCard))
           : h('p', { className: 'small', text: 'No requests yet. Check back soon.' })
       ])
-    );
+    ]));
   }
 
   // ---- "Your items": what this device has claimed, with where to drop each one off ----
@@ -689,7 +698,8 @@
   function renderVolunteer(data) {
     renderFooter(data.settings);
     var count = data.families.length;
-    app.replaceChildren(
+    // A wrapper div, since h() skips false children but replaceChildren would print them.
+    app.replaceChildren(h('div', { style: 'display:grid;gap:40px' }, [
       h('div', { className: 'path' }, [
         h('h2', { text: 'Thanks for helping, ' + data.name.split(' ')[0] + '!' }),
         h('p', { text: count
@@ -701,7 +711,7 @@
         h('h2', { text: 'Your families' }),
         h('div', { className: 'families' }, data.families.map(renderVolunteerFamily))
       ])
-    );
+    ]));
   }
 
   function renderVolunteerFamily(f) {
@@ -752,8 +762,34 @@
           : h('p', { className: 'small', text: 'No families yet. Add one below.' })
       ]),
       h('div', { className: 'paths' }, [renderAddFamily(names), renderVolunteers(data.volunteers)]),
-      renderReset(data)
+      h('div', { className: 'paths' }, [renderPictures(data), renderReset(data)])
     );
+  }
+
+  function renderPictures(data) {
+    var missing = data.families.reduce(function (n, f) {
+      return n + f.items.filter(function (it) { return it.link && !it.giftCard && !it.image; }).length;
+    }, 0);
+    var button = h('button', { type: 'button', className: 'btn quiet', text: 'Try again for missing pictures', on: { click: function () {
+      button.disabled = true;
+      button.textContent = 'Asking Amazon…';
+      call('retryImages', state.admin).then(function (result) {
+        renderAdmin(result);
+        var p = result.pictures || {};
+        toast('Got ' + (p.found || 0) + ' of ' + (p.tried || 0) + ' pictures.' + (p.left ? ' Click again for the rest.' : ''));
+      }, function (err) {
+        button.disabled = false;
+        button.textContent = 'Try again for missing pictures';
+        toast(message(err));
+      });
+    } } });
+    if (!missing) button.disabled = true;
+    return h('section', { className: 'path' }, [
+      h('h2', { text: 'Pictures' }),
+      h('p', { className: 'small', text: 'When a family adds an Amazon link, the site grabs the item’s picture, like a text-message link preview. Amazon sometimes says no, so some items have none.' }),
+      h('p', { className: 'small', text: missing ? missing + (missing === 1 ? ' item has' : ' items have') + ' no picture yet.' : 'Every Amazon item has a picture.' }),
+      h('div', null, [button])
+    ]);
   }
 
   // Disables a button while a call runs, then re-renders the panel with what comes back.

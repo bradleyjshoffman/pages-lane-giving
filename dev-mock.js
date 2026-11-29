@@ -14,7 +14,7 @@
   var addresses = { 'Brian Hall': '123 Sample Street (made up)' };
   var ADMIN = 'demo-admin-key-0000';
   var items = [
-    { id: 'r1', family: 'A', what: 'Lego Classic set', forWhom: 'Son, 9', link: 'https://www.amazon.com/', giftCard: false, store: '', amount: '', priority: 'Top choice', status: 'open' },
+    { id: 'r1', family: 'A', what: 'Lego Classic set', forWhom: 'Son, 9', link: 'https://www.amazon.com/', giftCard: false, store: '', amount: '', priority: 'Top choice', status: 'open' , image: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 72'><rect width='72' height='72' fill='%23f4c430'/><text x='36' y='44' font-size='20' text-anchor='middle' font-family='sans-serif'>pic</text></svg>" },
     { id: 'r2', family: 'A', what: 'Winter coat, girls size 8', forWhom: 'Daughter, 7', link: '', giftCard: false, store: '', amount: '', priority: 'Top choice', status: 'claimed' },
     { id: 'r3', family: 'A', what: 'Target gift card', forWhom: 'Whole family', link: '', giftCard: true, store: 'Target', amount: '50', priority: 'Would love', status: 'open' },
     { id: 'r4', family: 'B', what: 'Over-ear headphones', forWhom: 'Teen, 14', link: 'https://www.amazon.com/', giftCard: false, store: '', amount: '', priority: 'Top choice', status: 'covered' },
@@ -24,7 +24,7 @@
   var nextId = 6;
 
   function view(it) {
-    return { id: it.id, what: it.what, forWhom: it.forWhom, link: it.link, giftCard: it.giftCard, store: it.store, amount: it.amount, priority: it.priority, status: it.status };
+    return { id: it.id, what: it.what, forWhom: it.forWhom, link: it.link, giftCard: it.giftCard, store: it.store, amount: it.amount, priority: it.priority, status: it.status, image: it.image || '' };
   }
   function itemsFor(code) {
     return items.filter(function (it) { return it.family === code; })
@@ -172,6 +172,13 @@
       admin(key);
       addresses[name] = String(address).trim();
       return api.getAdmin(key);
+    },
+    retryImages: function (key) {
+      admin(key);
+      var tried = items.filter(function (it) { return it.link && !it.giftCard && !it.image; }).length;
+      var data = api.getAdmin(key);
+      data.pictures = { tried: tried, found: 0, left: 0 };
+      return data;
     },
     setItemStatus: function (key, id, status) {
       admin(key);
