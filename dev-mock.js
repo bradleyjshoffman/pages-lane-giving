@@ -118,7 +118,14 @@
       return {
         name: name, settings: settings,
         families: families.filter(function (f) { return f.active && same(f.volunteer, name); }).map(function (f) {
-          return { label: 'Family ' + f.code, name: f.name, notes: f.notes || '', items: itemsFor(f.code).map(view) };
+          return {
+            label: 'Family ' + f.code, name: f.name, notes: f.notes || '',
+            items: itemsFor(f.code).map(function (it) {
+              var v = view(it);
+              if (v.status === 'claimed') { v.claimedBy = it.claimedBy || 'Sample donor'; v.claimerContact = it.claimerContact || 'sample@example.com'; }
+              return v;
+            })
+          };
         })
       };
     },

@@ -454,6 +454,7 @@
     ]);
 
     app.replaceChildren(
+      renderMyClaims(board),
       h('div', { className: 'paths' }, [giveMoney, buyIt]),
       h('section', null, [
         h('h2', { text: 'What families have asked for' }),
@@ -463,6 +464,45 @@
           : h('p', { className: 'small', text: 'No requests yet. Check back soon.' })
       ])
     );
+  }
+
+  // ---- "Your items": what this device has claimed, with where to drop each one off ----
+  // Kept in this browser only. An item drops off the list if it's reopened or removed.
+
+  var CLAIMS_KEY = 'pl-my-claims';
+  function readClaims() {
+    try { return JSON.parse(localStorage.getItem(CLAIMS_KEY) || '[]') || []; } catch (e) { return []; }
+  }
+  function writeClaims(list) {
+    try { localStorage.setItem(CLAIMS_KEY, JSON.stringify(list)); } catch (e) {}
+  }
+  function saveClaim(item, d) {
+    var list = readClaims().filter(function (c) { return c.id !== item.id; });
+    list.push({ id: item.id, what: item.what, volunteer: d.volunteer || '', address: d.address || '', contact: d.contact || '' });
+    writeClaims(list);
+  }
+
+  function renderMyClaims(board) {
+    var status = {};
+    board.families.forEach(function (f) { f.items.forEach(function (it) { status[it.id] = it.status; }); });
+    var mine = readClaims().filter(function (c) { return status[c.id] && status[c.id] !== 'open'; });
+    writeClaims(mine);
+    if (!mine.length) return null;
+    var giveBy = known(board.settings.giveBy);
+    return h('section', { className: 'path mine' }, [
+      h('h2', { text: 'Your items' }),
+      h('p', { className: 'small', text: 'What you’ve said you’ll get, saved on this device.' + (giveBy ? ' Please drop everything off by ' + giveBy + '.' : '') }),
+      h('ul', { className: 'items' }, mine.map(function (c) {
+        var who = c.volunteer || 'the volunteer';
+        return h('li', { className: 'item' }, [
+          h('div', { className: 'item-main' }, [
+            h('strong', { text: c.what }),
+            h('span', { text: c.address ? 'Drop off at ' + who + '’s home: ' + c.address : 'Drop off at ' + who + '’s home. We’ll send you the address.' }),
+            c.contact && h('span', { className: 'meta', text: 'Questions? Contact ' + who + ' at ' + c.contact + '.' })
+          ])
+        ]);
+      }))
+    ]);
   }
 
   function renderFamilyCard(family) {
@@ -493,7 +533,7 @@
     state.claim = item;
     document.getElementById('claim-what').textContent = item.what + (item.giftCard && item.amount ? ' (' + money(item.amount) + ')' : '');
     document.getElementById('claim-note').textContent =
-      'Only the organizer sees your name and contact. Next, we’ll show you where to drop it off' + (giveBy ? ' by ' + giveBy + '.' : '.');
+      'Only the organizer and the volunteer for this family see your name and contact. Next, we’ll show you where to drop it off' + (giveBy ? ' by ' + giveBy + '.' : '.');
     claimError.textContent = '';
     dialog.showModal();
   }
@@ -523,6 +563,7 @@
         var item = state.claim;
         dialog.close();
         claimForm.reset();
+        saveClaim(item, result.dropoff || {});
         renderBoard(result.board);
         openDropoff(item, result.dropoff || {});
       }, function (err) {
@@ -677,7 +718,10 @@
       f.items.length > 0 && h('ul', { className: 'items' }, f.items.map(function (it) {
         return h('li', { className: 'item' + (it.status === 'open' ? ' done' : '') }, [
           itemDetails(it),
-          h('span', { className: 'pill', text: VOLUNTEER_STATUS[it.status] || '' })
+          h('div', { className: 'req-side' }, [
+            h('span', { className: 'pill', text: VOLUNTEER_STATUS[it.status] || '' }),
+            it.status === 'claimed' && it.claimedBy && h('span', { className: 'small', text: it.claimedBy + (it.claimerContact ? ', ' + it.claimerContact : '') })
+          ])
         ]);
       }))
     ]);
