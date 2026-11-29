@@ -61,8 +61,13 @@
       return {
         settings: settings,
         families: families.filter(function (f) { return f.volunteer; })
-          .map(function (f) { return { label: 'Family ' + f.code, items: itemsFor(f.code).map(view) }; })
+          .map(function (f, i) { return { label: 'Family ' + f.code, order: i, items: itemsFor(f.code).map(view) }; })
           .filter(function (f) { return f.items.length; })
+          // Same order as getBoard in Code.gs: fewest covered first.
+          .sort(function (a, b) {
+            var covered = function (f) { return f.items.filter(function (it) { return it.status !== 'open'; }).length; };
+            return covered(a) - covered(b) || (b.items.length - covered(b)) - (a.items.length - covered(a)) || a.order - b.order;
+          })
       };
     },
     getFamily: function (token) {
@@ -76,6 +81,12 @@
       var f = family(token);
       var gift = input.kind === 'gift';
       if (gift && !input.store.trim()) throw new Error('Add which store the gift card is for.');
+      var who = String(input.forWhom || '').trim();
+      var key = function (v) { return String(v || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); };
+      if (!who) throw new Error('Say who it’s for, like “Son, 9” or “Whole family”.');
+      if (items.filter(function (it) { return it.family === f.code && key(it.forWhom) === key(who); }).length >= 3) {
+        throw new Error('You already have 3 requests for ' + who + '. Remove one to add another.');
+      }
       if (gift && ['20', '25', '30', '40', '50'].indexOf(String(input.amount)) < 0) throw new Error('Choose how much the gift card should be.');
       var link = gift ? '' : normalizeLink(input.link);
       if (!gift && link === '') throw new Error('Paste the Amazon link for this item. For anything not on Amazon, ask for a gift card instead.');

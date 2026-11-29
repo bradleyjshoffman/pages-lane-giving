@@ -287,7 +287,7 @@
   <form method="dialog" class="welcome">
     <h2 id="welcome-title">Welcome! Here’s how this works</h2>
     <ol>
-      <li><strong>Add what your family would like.</strong> Pick things on Amazon and paste the link, or ask for a gift card to any store.</li>
+      <li><strong>Add what your family would like.</strong> Pick things on Amazon and paste the link, or ask for a gift card to any store. Up to 3 requests per person.</li>
       <li><strong>Mark how much each one matters,</strong> so we know what to get first.</li>
       <li><strong>Your name stays private.</strong> Donors only see your list as “<span id="welcome-label">your family letter</span>.” Please leave names out of “Who’s it for.”</li>
       <li><strong>Watch your list.</strong> When something shows “Being taken care of,” it’s covered and can’t be removed.</li>
@@ -321,7 +321,7 @@
         <option value="50">$50</option>
       </select>
     </label>
-    <label>Who’s it for? (optional)<input name="forWhom" maxlength="60" placeholder="Son, 9 · Mom · Whole family"><span class="hint">Donors see this, so leave out names.</span></label>
+    <label>Who’s it for?<input name="forWhom" maxlength="60" list="for-options" autocomplete="off" placeholder="Son, 9 · Mom · Whole family"><datalist id="for-options"></datalist><span class="hint">Up to 3 requests per person. Donors see this, so leave out names.</span></label>
     <label>How much does it matter?
       <select name="priority">
         <option>Top choice</option>
@@ -627,6 +627,10 @@
     var fields = form.elements;
     var error = form.querySelector('.error');
 
+    // Suggest the people already on the list, so "Son, 9" stays "Son, 9" and counts toward the same 3.
+    var datalist = form.querySelector('datalist');
+    peopleOn(state.family).forEach(function (p) { datalist.appendChild(h('option', { value: p.name })); });
+
     function syncKind() {
       var kind = fields.kind.value;
       form.querySelectorAll('[data-for]').forEach(function (n) { n.hidden = n.getAttribute('data-for') !== kind; });
@@ -658,11 +662,29 @@
     return form;
   }
 
+  // Each person on a family's list with how many requests they have, matched the way the server counts.
+  var MAX_PER_PERSON = 3;
+  function personKey(value) { return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+  function peopleOn(family) {
+    var people = [];
+    ((family && family.items) || []).forEach(function (it) {
+      if (!it.forWhom) return;
+      var p = people.filter(function (x) { return x.key === personKey(it.forWhom); })[0];
+      if (p) p.count++;
+      else people.push({ key: personKey(it.forWhom), name: it.forWhom, count: 1 });
+    });
+    return people;
+  }
+
   function renderOwnList(family) {
     var requestBy = known(family.settings.requestBy);
+    var people = peopleOn(family);
     return h('div', { className: 'path' }, [
       h('h2', { text: 'Your list' }),
       h('p', { className: 'small', text: 'Donors see this as ' + family.label + ', with no names.' + (requestBy ? ' Please add everything by ' + requestBy + '.' : '') }),
+      people.length > 0 && h('p', { className: 'small', text: people.map(function (p) {
+        return p.name + ': ' + p.count + ' of ' + MAX_PER_PERSON;
+      }).join(' · ') }),
       family.items.length
         ? h('ul', { className: 'items' }, family.items.map(function (it) {
             return h('li', { className: 'item' }, [
