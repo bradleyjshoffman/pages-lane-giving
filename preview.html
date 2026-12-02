@@ -286,7 +286,7 @@
     <p id="dropoff-what"></p>
     <p id="dropoff-where"></p>
     <p class="category" id="dropoff-address"></p>
-    <p class="small" id="dropoff-contact"></p>
+    <p id="dropoff-contact"></p>
     <p class="small">Take a screenshot so you have this handy.</p>
     <div class="actions"><button class="btn" value="ok">Got it</button></div>
   </form>
@@ -528,8 +528,8 @@
         return h('li', { className: 'item' }, [
           h('div', { className: 'item-main' }, [
             h('strong', { text: c.what }),
-            h('span', { text: c.address ? 'Drop off at ' + who + '’s home: ' + c.address : 'Drop off at ' + who + '’s home. We’ll send you the address.' }),
-            c.contact && h('span', { className: 'meta', text: 'Questions? Contact ' + who + ' at ' + c.contact + '.' })
+            h('span', { text: c.address ? 'Drop off at ' + who + '’s home: ' + c.address : 'Drop off at ' + who + '’s home.' }),
+            c.contact && h('span', { className: 'meta', text: reachVolunteer(who, c.contact) })
           ])
         ]);
       }))
@@ -572,15 +572,18 @@
   document.getElementById('claim-cancel').addEventListener('click', function () { dialog.close(); });
 
   // Shown right after a claim: the drop-off spot is that family's volunteer's home.
+  function reachVolunteer(who, contact) { return 'Contact ' + who + ' at ' + contact + ' to arrange the drop-off.'; }
+
   function openDropoff(item, d) {
     var giveBy = known((state.settings || {}).giveBy);
     var who = d.volunteer || 'the volunteer';
     document.getElementById('dropoff-what').textContent = 'You’re getting: ' + item.what + '.';
-    document.getElementById('dropoff-where').textContent = d.address
-      ? 'Please drop it off at ' + who + '’s home' + (giveBy ? ' by ' + giveBy : '') + ':'
-      : 'Please drop it off at ' + who + '’s home' + (giveBy ? ' by ' + giveBy : '') + '. We’ll send you the address.';
+    document.getElementById('dropoff-where').textContent =
+      'Please drop it off at ' + who + '’s home' + (giveBy ? ' by ' + giveBy : '') + (d.address ? ':' : '.');
     document.getElementById('dropoff-address').textContent = d.address || '';
-    document.getElementById('dropoff-contact').textContent = d.contact ? 'Questions about drop-off? Contact ' + who + ' at ' + d.contact + '.' : '';
+    document.getElementById('dropoff-address').hidden = !d.address;
+    document.getElementById('dropoff-contact').textContent = d.contact ? reachVolunteer(who, d.contact) : '';
+    document.getElementById('dropoff-contact').hidden = !d.contact;
     document.getElementById('dropoff-dialog').showModal();
   }
 
@@ -873,13 +876,13 @@
     var contact = h('input', { name: 'contact', maxlength: '120', autocomplete: 'tel', placeholder: 'Phone number or email', value: data.contact || '' });
     var error = h('p', { className: 'error', role: 'alert' });
     var button = h('button', { type: 'submit', className: 'btn', text: 'Save' });
-    var form = h('form', { className: 'path' + (data.address ? '' : ' unassigned'), novalidate: '' }, [
+    var form = h('form', { className: 'path' + (data.contact ? '' : ' unassigned'), novalidate: '' }, [
       h('h2', { text: 'Your drop-off info' }),
-      h('p', { className: 'small', text: data.address
-        ? 'Donors who say they’ll get something for your families are shown this, so they know where to bring it.'
-        : 'Please add where donors should drop things off. Until you do, donors who claim something for your families are told they’ll get the address later.' }),
-      h('label', null, ['Drop-off address', address, h('span', { className: 'hint', text: 'Add anything helpful, like “porch is fine” or “side door”.' })]),
-      h('label', null, ['Phone or email (optional)', contact, h('span', { className: 'hint', text: 'So donors can reach you about drop-off.' })]),
+      h('p', { className: 'small', text: data.contact
+        ? 'Donors who say they’ll get something for your families are shown this, so they can arrange the drop-off with you.'
+        : 'Please add your phone number, so donors who are getting something for your families can arrange the drop-off with you. Only people who claim something see it.' }),
+      h('label', null, ['Phone number', contact, h('span', { className: 'hint', text: 'An email works too.' })]),
+      h('label', null, ['Drop-off address (optional)', address, h('span', { className: 'hint', text: 'Add anything helpful, like “porch is fine” or “side door”.' })]),
       error,
       button
     ]);
