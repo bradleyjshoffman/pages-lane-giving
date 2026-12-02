@@ -287,7 +287,7 @@
   <form method="dialog" class="welcome">
     <h2 id="welcome-title">Welcome! Here’s how this works</h2>
     <ol>
-      <li><strong>Add what your family would like.</strong> Pick things on Amazon and paste the link, or ask for a gift card to any store. Up to 3 requests per person.</li>
+      <li><strong>Add what your family would like.</strong> Ask for things from Amazon (paste the link, or just describe what you want) or a gift card to any store. Up to 3 requests per person.</li>
       <li><strong>Mark how much each one matters,</strong> so we know what to get first.</li>
       <li><strong>Your name stays private.</strong> Donors only see your list as “<span id="welcome-label">your family letter</span>.” Please leave names out of “Who’s it for.”</li>
       <li><strong>Watch your list.</strong> When something shows “Being taken care of,” it’s covered and can’t be removed.</li>
@@ -308,8 +308,8 @@
       <label><input type="radio" name="kind" value="item" checked> Something from Amazon</label>
       <label><input type="radio" name="kind" value="gift"> A gift card</label>
     </fieldset>
-    <label data-for="item">Amazon link<input name="link" type="url" inputmode="url" placeholder="Paste the Amazon link"><span class="hint">On Amazon, tap Share, then Copy link, and paste it here.</span></label>
-    <label data-for="item">What is it?<input name="what" maxlength="200" placeholder="Lego Classic set, size 8 snow boots…"><span class="hint">A few words so donors know what it is.</span></label>
+    <label data-for="item">What is it?<input name="what" maxlength="200" placeholder="Lego Classic set, size 8 snow boots…"><span class="hint">Include things like size, color or brand.</span></label>
+    <label data-for="item">Amazon link (optional)<input name="link" type="url" inputmode="url" placeholder="Paste the Amazon link"><span class="hint">On Amazon, tap Share, then Copy link, and paste it here. Without a link, we’ll find the closest match we can.</span></label>
     <label data-for="gift" hidden>Which store?<input name="store" maxlength="80" placeholder="Target, Walmart, Amazon…"></label>
     <label data-for="gift" hidden>How much?
       <select name="amount">
