@@ -345,26 +345,11 @@
 
 <template id="person-template">
   <form class="add-person" novalidate>
-    <label>Who do you want to add?
-      <select name="who">
-        <option value="">Choose one</option>
-        <option>Son</option>
-        <option>Daughter</option>
-        <option>Grandson</option>
-        <option>Granddaughter</option>
-        <option>Mom</option>
-        <option>Dad</option>
-        <option>Grandma</option>
-        <option>Grandpa</option>
-        <option>Whole family</option>
-        <option>Someone else</option>
-      </select>
-    </label>
-    <label>Age (optional)<input name="age" maxlength="12" autocomplete="off" placeholder="9, or 6 months"><span class="hint">Helps us get the right thing. Donors see this, but never names.</span></label>
+    <label>How old are they? (optional)<input name="age" maxlength="12" autocomplete="off" placeholder="9, or 6 months"><span class="hint">Helps us get the right thing. Donors see the age, but never names.</span></label>
     <p class="error" role="alert"></p>
     <div class="actions">
       <button type="button" class="btn quiet" data-cancel>Cancel</button>
-      <button type="submit" class="btn">Add person</button>
+      <button type="submit" class="btn">Add child</button>
     </div>
   </form>
 </template>
@@ -623,7 +608,7 @@
     state.people = null;
     state.forms = {};
     state.person = '';
-    state.addingPerson = false;
+    state.addingChild = false;
     setLede('This is your family’s private page. Please don’t share the link.');
     call('getFamily', state.token).then(renderFamily, function (err) { showError(message(err)); });
   }
@@ -635,7 +620,6 @@
     var people = peopleIn(family);
     var current = people.filter(function (p) { return p.key === state.person; })[0] || people[0];
     state.person = current ? current.key : '';
-    if (!people.length) state.addingPerson = true;
     app.replaceChildren.apply(app, [
       renderPeople(family, people, current),
       current && h('div', { className: 'paths' }, [renderAddForm(current), renderPersonList(family, current)])
@@ -695,66 +679,76 @@
     }
     savedPeople().forEach(find);
     family.items.forEach(function (it) { if (it.forWhom) find(it.forWhom).items.push(it); });
+    // Children first, then adults, each in number order. Older typed names keep their place at the end.
+    var rank = function (p) {
+      var m = p.key.match(/^(child|adult) ([0-9]+)/);
+      return m ? (m[1] === 'child' ? 0 : 1000) + Number(m[2]) : 2000;
+    };
+    people.sort(function (a, b) { return rank(a) - rank(b); });
     savePeople(people.map(function (p) { return p.name; }));
     return people;
   }
 
   function renderPeople(family, people, current) {
     var requestBy = known(family.settings.requestBy);
+    var adders = [
+      h('button', { type: 'button', className: 'person add', text: '+ Add a child', on: { click: function () {
+        state.addingChild = true;
+        renderFamily(state.family);
+        document.querySelector('.add-person input').focus();
+      } } }),
+      h('button', { type: 'button', className: 'person add', text: '+ Add an adult', on: { click: function () {
+        addPerson('Adult ' + nextNumber(people, 'adult'));
+      } } })
+    ];
     return h('section', { className: 'path' }, [
       h('h2', { text: people.length ? 'Who is it for?' : 'Who’s in your family?' }),
       h('p', { className: 'small', text: people.length
         ? 'Tap a person to see their list or add to it.'
         : 'Add the first person, then choose what they’d like. You can add as many people as you need.' }),
-      people.length > 0 && h('div', { className: 'people' }, people.map(function (p) {
+      h('div', { className: 'people' }, people.map(function (p) {
         return h('button', { type: 'button', className: 'person', 'aria-pressed': String(p === current), on: { click: function () {
           state.person = p.key;
-          state.addingPerson = false;
+          state.addingChild = false;
           renderFamily(state.family);
         } } }, [p.name, h('span', { text: p.items.length + ' of ' + MAX_PER_PERSON })]);
-      }).concat(state.addingPerson ? [] : [
-        h('button', { type: 'button', className: 'person add', text: '+ Add a person', on: { click: function () {
-          state.addingPerson = true;
-          renderFamily(state.family);
-        } } })
-      ])),
-      state.addingPerson && renderAddPerson(people),
+      }).concat(state.addingChild ? [] : adders)),
+      state.addingChild && renderAddChild(people),
       h('p', { className: 'small', text: 'Donors see this as ' + family.label + ', with no names.' + (requestBy ? ' Please add everything by ' + requestBy + '.' : '') + ' We’ll do our best, but we can’t promise everything on a list.' }),
       h('button', { type: 'button', className: 'linkish', text: 'How this works', on: { click: openWelcome } })
     ]);
   }
 
-  function renderAddPerson(people) {
+  // The lowest number not in use yet: Child 1, Child 2, Child 3...
+  function nextNumber(people, kind) {
+    var used = people.map(function (p) { return (p.key.match(new RegExp('^' + kind + ' ([0-9]+)')) || [])[1]; });
+    var n = 1;
+    while (used.indexOf(String(n)) >= 0) n++;
+    return n;
+  }
+
+  function addPerson(name) {
+    savePeople(savedPeople().concat(name));
+    state.person = personKey(name);
+    state.addingChild = false;
+    renderFamily(state.family);
+  }
+
+  function renderAddChild(people) {
     var form = document.getElementById('person-template').content.firstElementChild.cloneNode(true);
-    var fields = form.elements;
-    var cancel = form.querySelector('[data-cancel]');
-    cancel.hidden = !people.length;
-    cancel.addEventListener('click', function () {
-      state.addingPerson = false;
+    form.querySelector('[data-cancel]').addEventListener('click', function () {
+      state.addingChild = false;
       renderFamily(state.family);
-    });
-    fields.who.addEventListener('change', function () {
-      fields.age.closest('label').hidden = fields.who.value === 'Whole family';
     });
     form.addEventListener('submit', function (e) {
       e.preventDefault();
-      var who = fields.who.value;
-      var age = fields.age.value.trim();
-      var problem = !who ? 'Choose who you want to add.'
-        : who !== 'Whole family' && age && !/^[0-9]/.test(age) ? 'Enter an age like 9 or 6 months, or leave it blank.' : '';
-      if (problem) {
-        form.querySelector('.error').textContent = problem;
+      var age = form.elements.age.value.trim();
+      if (age && !/^[0-9]/.test(age)) {
+        form.querySelector('.error').textContent = 'Enter an age like 9 or 6 months, or leave it blank.';
         return;
       }
-      var base = who === 'Whole family' || !age ? who : who + ', ' + age;
-      var name = base;
-      var taken = function (n) { return people.some(function (p) { return p.key === personKey(n); }); };
-      // Two sons the same age get separate lists: "Son, 9" and "Son, 9 (2)".
-      for (var n = 2; who !== 'Whole family' && taken(name); n++) name = base + ' (' + n + ')';
-      if (!taken(name)) savePeople(savedPeople().concat(name));
-      state.person = personKey(name);
-      state.addingPerson = false;
-      renderFamily(state.family);
+      // "Child 1", "Child 1, age 9" or "Child 1, 6 months"
+      addPerson('Child ' + nextNumber(people, 'child') + (age ? ', ' + (/^[0-9]+$/.test(age) ? 'age ' : '') + age : ''));
     });
     return form;
   }
