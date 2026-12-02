@@ -345,7 +345,7 @@
 
 <template id="person-template">
   <form class="add-person" novalidate>
-    <label>First name (optional)<input name="name" maxlength="40" autocomplete="off"><span class="hint">This name is never shown to the public. Only the organizers and the volunteer who delivers to you can see it, so they can put it on the gift.</span></label>
+    <label>First name<input name="name" maxlength="40" autocomplete="off"><span class="hint">This name is never shown to the public. Only the organizers and the volunteer who delivers to you can see it, so they can put it on the gift.</span></label>
     <p class="error" role="alert"></p>
     <div class="actions">
       <button type="button" class="btn quiet" data-cancel>Cancel</button>
@@ -734,7 +734,8 @@
     });
     form.addEventListener('submit', function (e) {
       e.preventDefault();
-      error.textContent = '';
+      error.textContent = form.elements.name.value.trim() ? '' : 'Add their first name, for the gift tag.';
+      if (error.textContent) return;
       button.disabled = true;
       save(form.elements.name.value).then(function (fresh) {
         state.naming = '';
