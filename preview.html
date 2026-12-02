@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Pages Lane Community Giving</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Nunito+Sans:opsz,wght@6..12,400;6..12,700;6..12,800&display=swap">
+<style>
+  /* One page, four views: donors (no query), a family (?f=), a volunteer (?v=) and the organizer (?admin=). */
+  :root {
+    --bg: #edf2f0;
+    --surface: #ffffff;
+    --ink: #17352c;
+    --muted: #4c655c;
+    --line: #c9d6d1;
+    --spruce: #1d4a3c;
+    --on-spruce: #f3f8f5;
+    --on-spruce-muted: #bdd3ca;
+    --berry: #a0263c;
+    --on-berry: #ffffff;
+    --tag: #f6ecd2;
+    --tag-ink: #3a2f14;
+    --display: "Young Serif", Georgia, "Times New Roman", serif;
+    --body: "Nunito Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111c18;
+      --surface: #1a2925;
+      --ink: #e6efeb;
+      --muted: #a4b9b1;
+      --line: #33473f;
+      --spruce: #1a3f33;
+      --on-spruce: #f3f8f5;
+      --on-spruce-muted: #b3cbc1;
+      --berry: #e0637a;
+      --on-berry: #220a10;
+      --tag: #3a3320;
+      --tag-ink: #f3e8c8;
+      color-scheme: dark;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--body);
+    font-size: 1.0625rem;
+    line-height: 1.55;
+  }
+  .wrap {
+    max-width: 960px;
+    margin-inline: auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  h1, h2, h3 { font-family: var(--display); font-weight: 400; text-wrap: balance; margin: 0; }
+  p, ul { margin: 0; }
+
+  header { background: var(--spruce); color: var(--on-spruce); }
+  header .wrap { padding-block: 40px 44px; display: grid; gap: 12px; }
+  header h1 { font-size: clamp(2.1rem, 6vw, 3.4rem); line-height: 1.1; max-width: 18ch; }
+  header p { color: var(--on-spruce-muted); max-width: 56ch; font-size: 1.15rem; }
+
+  main .wrap { padding-block: 32px 56px; display: grid; gap: 40px; }
+
+  .paths { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 20px; align-items: start; }
+  .path {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+  .path h2 { font-size: 1.65rem; line-height: 1.2; }
+  .by { font-weight: 800; color: var(--berry); }
+  .small { color: var(--muted); font-size: .9688rem; }
+  .category {
+    font-family: var(--display);
+    font-size: 1.3rem;
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+
+  .btn {
+    font: inherit;
+    font-weight: 800;
+    border-radius: 8px;
+    cursor: pointer;
+    background: var(--berry);
+    color: var(--on-berry);
+    border: 0;
+    padding: 8px 14px;
+    white-space: nowrap;
+  }
+  .btn.quiet { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+  .btn:disabled { opacity: .6; cursor: progress; }
+  button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 3px solid var(--berry);
+    outline-offset: 2px;
+  }
+
+  section > h2 { font-size: 1.65rem; margin-bottom: 6px; }
+  .intro { margin-bottom: 16px; }
+  .families { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 20px; align-items: start; }
+  .family { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px; min-width: 0; }
+  .family-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+  .family h3 { font-size: 1.35rem; }
+
+  .items { list-style: none; padding: 0; }
+  .item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 12px;
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+  }
+  .item-main { display: grid; gap: 2px; min-width: 0; flex: 1 1 12rem; overflow-wrap: anywhere; }
+  .item .meta { color: var(--muted); font-size: .9375rem; }
+  .item-main.has-img { grid-template-columns: 72px minmax(0, 1fr); gap: 12px; align-items: start; }
+  .item-text { display: grid; gap: 2px; min-width: 0; }
+  .thumb { width: 72px; height: 72px; object-fit: contain; background: #fff; border-radius: 8px; border: 1px solid var(--line); }
+  .item a { color: var(--berry); font-weight: 700; font-size: .9375rem; justify-self: start; }
+  .item.done strong { color: var(--muted); }
+  .pill {
+    background: var(--tag);
+    color: var(--tag-ink);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: .875rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  form { display: grid; gap: 14px; }
+  form label { display: grid; gap: 4px; font-weight: 700; }
+  input, select {
+    font: inherit;
+    font-weight: 400;
+    color: var(--ink);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 9px 11px;
+    width: 100%;
+    min-width: 0;
+  }
+  fieldset.kind { border: 0; padding: 0; margin: 0; display: flex; gap: 6px 18px; flex-wrap: wrap; }
+  fieldset.kind legend { font-weight: 700; padding: 0; margin-bottom: 6px; }
+  fieldset.kind label { display: flex; align-items: center; gap: 8px; font-weight: 400; }
+  fieldset.kind input { width: auto; accent-color: var(--berry); }
+  .hint { font-weight: 400; color: var(--muted); font-size: .9rem; }
+  .error { color: var(--berry); font-weight: 700; }
+  .error:empty { display: none; }
+  form .btn { justify-self: start; padding: 10px 18px; }
+
+  dialog {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--ink);
+    padding: 24px;
+    width: min(420px, calc(100vw - 32px));
+  }
+  dialog::backdrop { background: rgba(0, 0, 0, .45); }
+  dialog h2 { font-size: 1.5rem; }
+  .actions { display: flex; justify-content: flex-end; gap: 10px; }
+
+  #toast {
+    position: fixed;
+    left: 50%;
+    bottom: 20px;
+    transform: translateX(-50%);
+    background: var(--spruce);
+    color: var(--on-spruce);
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-weight: 700;
+    max-width: calc(100vw - 32px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s;
+  }
+  #toast.show { opacity: 1; }
+
+  /* Family view: one button per person */
+  .people { display: flex; flex-wrap: wrap; gap: 8px; }
+  .person { font: inherit; font-weight: 700; text-align: left; cursor: pointer; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; }
+  .person span { display: block; font-weight: 400; font-size: .875rem; color: var(--muted); }
+  .person[aria-pressed=true] { background: var(--berry); border-color: var(--berry); color: var(--on-berry); }
+  .person[aria-pressed=true] span { color: inherit; }
+  .person.add { border-style: dashed; }
+  .add-person { border-top: 1px solid var(--line); padding-top: 14px; }
+
+  .welcome ol { margin: 0; padding-left: 1.3rem; display: grid; gap: 8px; }
+  .welcome label.check { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+  .welcome label.check input { width: 20px; height: 20px; accent-color: var(--berry); }
+  #welcome-dialog { width: min(520px, calc(100vw - 32px)); }
+  .linkish { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--berry); text-decoration: underline; cursor: pointer; justify-self: start; }
+  .notes { background: var(--tag); color: var(--tag-ink); border-radius: 8px; padding: 8px 12px; margin-bottom: 8px; }
+
+  /* Control panel (?admin=) */
+  .section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .admin-row { display: grid; gap: 10px; }
+  .admin-row .who { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+  .admin-row label { display: grid; gap: 4px; font-weight: 700; }
+  .admin-row.unassigned, .path.unassigned { border-color: var(--berry); }
+  .link-row { display: flex; gap: 8px; }
+  .link-row input { font-size: .875rem; color: var(--muted); }
+  .vols { list-style: none; padding: 0; }
+  .vols li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .vols .count { color: var(--muted); font-size: .9375rem; }
+  .reqs summary { cursor: pointer; font-weight: 700; color: var(--berry); }
+  .reqs .items { margin-top: 6px; }
+  .req-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; text-align: right; }
+  .req-side .btn { padding: 6px 10px; font-size: .9375rem; }
+  .vols li { flex-wrap: wrap; }
+  .vols .addr { order: 3; flex: 1 1 100%; }
+  .vols .addr input { padding: 6px 10px; font-size: .9375rem; }
+  .vol-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .vol-actions .btn { padding: 6px 10px; font-size: .9375rem; }
+  textarea {
+    font: inherit;
+    color: var(--ink);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 9px 11px;
+    width: 100%;
+    min-height: 7rem;
+    resize: vertical;
+  }
+  textarea:focus-visible { outline: 3px solid var(--berry); outline-offset: 2px; }
+
+  footer { border-top: 1px solid var(--line); }
+  footer .wrap { padding-block: 20px 28px; color: var(--muted); font-size: .9375rem; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <h1>Pages Lane Community Giving</h1>
+    <p id="lede">Help those in your community.</p>
+  </div>
+</header>
+
+<main>
+  <div class="wrap" id="app"><p class="small">Loading…</p></div>
+</main>
+
+<footer>
+  <div class="wrap" id="footer">Organized by the Pages Lane community.</div>
+</footer>
+
+<dialog id="claim-dialog" aria-labelledby="claim-title">
+  <form id="claim-form" novalidate>
+    <h2 id="claim-title">I’ll get this</h2>
+    <p id="claim-what"></p>
+    <label>Your name<input id="donor-name" autocomplete="name" maxlength="80"></label>
+    <label>Phone or email<input id="donor-contact" autocomplete="tel" maxlength="120"></label>
+    <p class="small" id="claim-note"></p>
+    <p class="error" id="claim-error" role="alert"></p>
+    <div class="actions">
+      <button type="button" class="btn quiet" id="claim-cancel">Cancel</button>
+      <button type="submit" class="btn">Claim it</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dropoff-dialog" aria-labelledby="dropoff-title">
+  <form method="dialog">
+    <h2 id="dropoff-title">Thank you! It’s yours to get.</h2>
+    <p id="dropoff-what"></p>
+    <p id="dropoff-where"></p>
+    <p class="category" id="dropoff-address"></p>
+    <p class="small" id="dropoff-contact"></p>
+    <p class="small">Take a screenshot so you have this handy.</p>
+    <div class="actions"><button class="btn" value="ok">Got it</button></div>
+  </form>
+</dialog>
+
+<dialog id="welcome-dialog" aria-labelledby="welcome-title">
+  <form method="dialog" class="welcome">
+    <h2 id="welcome-title">Welcome! Here’s how this works</h2>
+    <ol>
+      <li><strong>Add each person, then what they’d like.</strong> Ask for things from Amazon or a gift card to any store, up to 3 requests per person.</li>
+      <li><strong>An Amazon link is best, but you don’t need one.</strong> If you can, paste the link to exactly what you want, and put details like size and color under “What is it?” Or just describe what you want, and we’ll find the closest match we can.</li>
+      <li><strong>Mark how much each one matters,</strong> so we know what to get first.</li>
+      <li><strong>Your name stays private.</strong> Donors only see your list as “<span id="welcome-label">your family letter</span>.” Please leave names out of your requests.</li>
+      <li><strong>Watch your list.</strong> When something shows “Being taken care of,” it’s covered and can’t be removed.</li>
+      <li><strong>A volunteer brings everything to you.</strong></li>
+    </ol>
+    <p class="small" id="welcome-by"></p>
+    <p class="small">We’ll do our best, but we can’t promise everything on a list. Please don’t share the link to this page. It’s just for your family.</p>
+    <label class="check"><input type="checkbox" id="welcome-hide"> Don’t show this again</label>
+    <div class="actions"><button class="btn" value="ok">Got it</button></div>
+  </form>
+</dialog>
+
+<template id="add-template">
+  <form class="path" novalidate>
+    <h2>Add to your list</h2>
+    <fieldset class="kind">
+      <legend>What kind of request?</legend>
+      <label><input type="radio" name="kind" value="item" checked> Something from Amazon</label>
+      <label><input type="radio" name="kind" value="gift"> A gift card</label>
+    </fieldset>
+    <label data-for="item">What is it?<input name="what" maxlength="200" placeholder="Lego Classic set, size 8 snow boots…"><span class="hint">Include things like size, color or brand.</span></label>
+    <label data-for="item">Amazon link (optional)<input name="link" type="url" inputmode="url" placeholder="Paste the Amazon link"><span class="hint">On Amazon, tap Share, then Copy link, and paste it here. Without a link, we’ll find the closest match we can.</span></label>
+    <label data-for="gift" hidden>Which store?<input name="store" maxlength="80" placeholder="Target, Walmart, Amazon…"></label>
+    <label data-for="gift" hidden>How much?
+      <select name="amount">
+        <option value="" selected>Choose an amount</option>
+        <option value="20">$20</option>
+        <option value="25">$25</option>
+        <option value="30">$30</option>
+        <option value="40">$40</option>
+        <option value="50">$50</option>
+      </select>
+    </label>
+    <label>How much does it matter?
+      <select name="priority">
+        <option>Top choice</option>
+        <option selected>Would love</option>
+        <option>Nice to have</option>
+      </select>
+    </label>
+    <p class="error" role="alert"></p>
+    <button type="submit" class="btn">Add to list</button>
+  </form>
+</template>
+
+<template id="person-template">
+  <form class="add-person" novalidate>
+    <label>Who do you want to add?
+      <select name="who">
+        <option value="">Choose one</option>
+        <option>Son</option>
+        <option>Daughter</option>
+        <option>Grandson</option>
+        <option>Granddaughter</option>
+        <option>Mom</option>
+        <option>Dad</option>
+        <option>Grandma</option>
+        <option>Grandpa</option>
+        <option>Whole family</option>
+        <option>Someone else</option>
+      </select>
+    </label>
+    <label>Age (optional)<input name="age" maxlength="12" autocomplete="off" placeholder="9, or 6 months"><span class="hint">Helps us get the right thing. Donors see this, but never names.</span></label>
+    <p class="error" role="alert"></p>
+    <div class="actions">
+      <button type="button" class="btn quiet" data-cancel>Cancel</button>
+      <button type="submit" class="btn">Add person</button>
+    </div>
+  </form>
+</template>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+  var app = document.getElementById('app');
+  var state = { token: '', claim: null };
+
+  // The Google Apps Script backend (doPost in Code.gs), backed by the Google Sheet.
+  var API_URL = 'https://script.google.com/macros/s/AKfycbxqauJ0658ASBL6jiYGTfNlCPa5H55eo-xoECcypX8vk18U06j3RhEKR8I00sKjSEGNhw/exec';
+
+  // Calls go out with no cookies, so nobody's Google sign-in is involved. Plain-text JSON
+  // keeps it a "simple" request, which Apps Script answers without a CORS preflight.
+  function call(name) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    if (window.PL_MOCK) {
+      return new Promise(function (resolve, reject) {
+        setTimeout(function () {
+          try { resolve(JSON.parse(JSON.stringify(window.PL_MOCK[name].apply(null, args)))); }
+          catch (err) { reject(err); }
+        }, 200);
+      });
+    }
+    return fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ fn: name, args: args }),
+      credentials: 'omit',
+      redirect: 'follow'
+    }).then(function (res) {
+      if (!res.ok) throw new Error('bad status');
+      return res.json();
+    }).catch(function () {
+      throw new Error('Couldn’t reach the site. Check your connection and try again.');
+    }).then(function (out) {
+      if (!out.ok) throw new Error(out.error || 'Something went wrong.');
+      return out.data;
+    });
+  }
+
+  function message(err) {
+    return String((err && err.message) || err || 'Something went wrong.').replace(/^(Exception|Error):\s*/, '');
+  }
+
+  // Builds elements with textContent only, so nothing people type is ever parsed as HTML.
+  function h(tag, props, children) {
+    var node = document.createElement(tag);
+    Object.keys(props || {}).forEach(function (k) {
+      if (k === 'text') node.textContent = props[k];
+      else if (k === 'className') node.className = props[k];
+      else if (k === 'on') Object.keys(props.on).forEach(function (ev) { node.addEventListener(ev, props.on[ev]); });
+      else node.setAttribute(k, props[k]);
+    });
+    [].concat(children || []).forEach(function (c) {
+      if (c == null || c === false || c === '') return;
+      node.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+    });
+    return node;
+  }
+
+  function known(value) { return value && !/^(tbd|to be decided)$/i.test(value) ? value : ''; }
+  function money(amount) { return amount ? (/^\$/.test(amount) ? amount : '$' + amount) : ''; }
+
+  function setLede(text) { document.getElementById('lede').textContent = text; }
+
+  function renderFooter(s) {
+    var who = [s.organizerName, s.organizerContact].filter(Boolean).join(', ');
+    document.getElementById('footer').textContent = 'Organized by the Pages Lane community.' + (who ? ' Questions? Contact ' + who + '.' : '');
+  }
+
+  function showError(text) { app.replaceChildren(h('p', { className: 'error', role: 'alert', text: text })); }
+
+  var toastTimer;
+  function toast(text) {
+    var node = document.getElementById('toast');
+    node.textContent = text;
+    node.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { node.classList.remove('show'); }, 5000);
+  }
+
+  function itemDetails(it) {
+    var meta = [
+      it.forWhom && 'For ' + it.forWhom,
+      it.giftCard && (money(it.amount) || 'Any amount'),
+      it.priority
+    ].filter(Boolean).join(' · ');
+    var text = [
+      h('strong', { text: it.what }),
+      meta && h('span', { className: 'meta', text: meta }),
+      it.link && h('a', { href: it.link, target: '_blank', rel: 'noopener noreferrer', text: 'See it on Amazon' })
+    ];
+    if (!it.image) return h('div', { className: 'item-main' }, text);
+    // The picture Amazon's page offers, like a text-message link preview. Hidden if it won't load.
+    var img = h('img', { className: 'thumb', src: it.image, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' });
+    var box = h('div', { className: 'item-main has-img' }, [img, h('div', { className: 'item-text' }, text)]);
+    img.addEventListener('error', function () { img.remove(); box.classList.remove('has-img'); });
+    return box;
+  }
+
+  // ---- Donor view ----
+
+  function loadBoard() {
+    call('getBoard').then(renderBoard, function (err) { showError(message(err)); });
+  }
+
+  function renderBoard(board) {
+    var s = board.settings;
+    var giveBy = known(s.giveBy);
+    setLede('Help those in your community.' + (giveBy ? ' Give by ' + giveBy + '.' : ''));
+    renderFooter(s);
+    state.settings = s;
+
+    var giveMoney = h('div', { className: 'path' }, [
+      h('h2', { text: 'Give money' }),
+      giveBy && h('p', { className: 'by', text: 'By ' + giveBy }),
+      h('p', { text: 'Fill out a Tithing and Other Offerings slip and hand it in in person. Under “Other,” write:' }),
+      h('p', { className: 'category', text: s.categoryName || 'Pages Lane Community Giving' }),
+      h('p', { text: 'All the money goes into one fund. We share it out based on what each family needs, then buy what we can from their lists.' }),
+      known(s.leftover) && h('p', { className: 'small', text: 'Leftover money: ' + s.leftover })
+    ]);
+
+    var buyIt = h('div', { className: 'path' }, [
+      h('h2', { text: 'Buy something yourself' }),
+      giveBy && h('p', { className: 'by', text: 'By ' + giveBy }),
+      h('p', { text: 'Pick something from a list below and tap “I’ll get this” so nobody else buys it too.' }),
+      h('p', { text: 'Once you claim something, we’ll show you where to drop it off: the home of the volunteer who delivers to that family.' }),
+      h('p', { className: 'small', text: 'Volunteers get everything to the families.' })
+    ]);
+
+    var mine = renderMyClaims(board);
+    app.replaceChildren.apply(app, [mine].filter(Boolean).concat([
+      h('div', { className: 'paths' }, [giveMoney, buyIt]),
+      h('section', null, [
+        h('h2', { text: 'What families have asked for' }),
+        h('p', { className: 'small intro', text: 'Families are listed by letter, never by name. Top choices come first.' }),
+        board.families.length
+          ? h('div', { className: 'families' }, board.families.map(renderFamilyCard))
+          : h('p', { className: 'small', text: 'No requests yet. Check back soon.' })
+      ])
+    ]));
+  }
+
+  // ---- "Your items": what this device has claimed, with where to drop each one off ----
+  // Kept in this browser only. An item drops off the list if it's reopened or removed.
+
+  var CLAIMS_KEY = 'pl-my-claims';
+  function readClaims() {
+    try { return JSON.parse(localStorage.getItem(CLAIMS_KEY) || '[]') || []; } catch (e) { return []; }
+  }
+  function writeClaims(list) {
+    try { localStorage.setItem(CLAIMS_KEY, JSON.stringify(list)); } catch (e) {}
+  }
+  function saveClaim(item, d) {
+    var list = readClaims().filter(function (c) { return c.id !== item.id; });
+    list.push({ id: item.id, what: item.what, volunteer: d.volunteer || '', address: d.address || '', contact: d.contact || '' });
+    writeClaims(list);
+  }
+
+  function renderMyClaims(board) {
+    var status = {};
+    board.families.forEach(function (f) { f.items.forEach(function (it) { status[it.id] = it.status; }); });
+    var mine = readClaims().filter(function (c) { return status[c.id] && status[c.id] !== 'open'; });
+    writeClaims(mine);
+    if (!mine.length) return null;
+    var giveBy = known(board.settings.giveBy);
+    return h('section', { className: 'path mine' }, [
+      h('h2', { text: 'Your items' }),
+      h('p', { className: 'small', text: 'What you’ve said you’ll get, saved on this device.' + (giveBy ? ' Please drop everything off by ' + giveBy + '.' : '') }),
+      h('ul', { className: 'items' }, mine.map(function (c) {
+        var who = c.volunteer || 'the volunteer';
+        return h('li', { className: 'item' }, [
+          h('div', { className: 'item-main' }, [
+            h('strong', { text: c.what }),
+            h('span', { text: c.address ? 'Drop off at ' + who + '’s home: ' + c.address : 'Drop off at ' + who + '’s home. We’ll send you the address.' }),
+            c.contact && h('span', { className: 'meta', text: 'Questions? Contact ' + who + ' at ' + c.contact + '.' })
+          ])
+        ]);
+      }))
+    ]);
+  }
+
+  function renderFamilyCard(family) {
+    var open = family.items.filter(function (it) { return it.status === 'open'; }).length;
+    return h('section', { className: 'family' }, [
+      h('div', { className: 'family-head' }, [
+        h('h3', { text: family.label }),
+        h('span', { className: 'small', text: open ? open + ' of ' + family.items.length + ' still needed' : 'All taken care of' })
+      ]),
+      h('ul', { className: 'items' }, family.items.map(function (it) {
+        return h('li', { className: 'item' + (it.status === 'open' ? '' : ' done') }, [
+          itemDetails(it),
+          it.status === 'open'
+            ? h('button', { type: 'button', className: 'btn', text: 'I’ll get this', on: { click: function () { openClaim(it); } } })
+            : h('span', { className: 'pill', text: 'Covered' })
+        ]);
+      }))
+    ]);
+  }
+
+  var dialog = document.getElementById('claim-dialog');
+  var claimForm = document.getElementById('claim-form');
+  var claimError = document.getElementById('claim-error');
+
+  function openClaim(item) {
+    var s = state.settings || {};
+    var giveBy = known(s.giveBy);
+    state.claim = item;
+    document.getElementById('claim-what').textContent = item.what + (item.giftCard && item.amount ? ' (' + money(item.amount) + ')' : '');
+    document.getElementById('claim-note').textContent =
+      'Only the organizer and the volunteer for this family see your name and contact. Next, we’ll show you where to drop it off' + (giveBy ? ' by ' + giveBy + '.' : '.');
+    claimError.textContent = '';
+    dialog.showModal();
+  }
+
+  document.getElementById('claim-cancel').addEventListener('click', function () { dialog.close(); });
+
+  // Shown right after a claim: the drop-off spot is that family's volunteer's home.
+  function openDropoff(item, d) {
+    var giveBy = known((state.settings || {}).giveBy);
+    var who = d.volunteer || 'the volunteer';
+    document.getElementById('dropoff-what').textContent = 'You’re getting: ' + item.what + '.';
+    document.getElementById('dropoff-where').textContent = d.address
+      ? 'Please drop it off at ' + who + '’s home' + (giveBy ? ' by ' + giveBy : '') + ':'
+      : 'Please drop it off at ' + who + '’s home' + (giveBy ? ' by ' + giveBy : '') + '. We’ll send you the address.';
+    document.getElementById('dropoff-address').textContent = d.address || '';
+    document.getElementById('dropoff-contact').textContent = d.contact ? 'Questions about drop-off? Contact ' + who + ' at ' + d.contact + '.' : '';
+    document.getElementById('dropoff-dialog').showModal();
+  }
+
+  claimForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var button = claimForm.querySelector('[type=submit]');
+    button.disabled = true;
+    claimError.textContent = '';
+    call('claimItem', state.claim.id, document.getElementById('donor-name').value, document.getElementById('donor-contact').value)
+      .then(function (result) {
+        var item = state.claim;
+        dialog.close();
+        claimForm.reset();
+        saveClaim(item, result.dropoff || {});
+        renderBoard(result.board);
+        openDropoff(item, result.dropoff || {});
+      }, function (err) {
+        claimError.textContent = message(err);
+        loadBoard();
+      })
+      .finally(function () { button.disabled = false; });
+  });
+
+  // ---- Family view ----
+
+  function loadFamily() {
+    state.people = null;
+    state.forms = {};
+    state.person = '';
+    state.addingPerson = false;
+    setLede('This is your family’s private page. Please don’t share the link.');
+    call('getFamily', state.token).then(renderFamily, function (err) { showError(message(err)); });
+  }
+
+  // Everything on a family's page is per person: pick someone, then add to or remove from their list.
+  function renderFamily(family) {
+    renderFooter(family.settings);
+    state.family = family;
+    var people = peopleIn(family);
+    var current = people.filter(function (p) { return p.key === state.person; })[0] || people[0];
+    state.person = current ? current.key : '';
+    if (!people.length) state.addingPerson = true;
+    app.replaceChildren.apply(app, [
+      renderPeople(family, people, current),
+      current && h('div', { className: 'paths' }, [renderAddForm(current), renderPersonList(family, current)])
+    ].filter(Boolean));
+    if (!state.welcomeChecked) {
+      state.welcomeChecked = true;
+      if (!welcomeHidden()) openWelcome();
+    }
+  }
+
+  // The welcome window shows on each visit until someone ticks "Don't show this again" on
+  // this device. If the browser won't store that, it just keeps showing, which is harmless.
+  var welcome = document.getElementById('welcome-dialog');
+  function welcomeKey() { return 'pl-welcome-hidden-' + state.token; }
+  function welcomeHidden() {
+    try { return localStorage.getItem(welcomeKey()) === '1'; } catch (e) { return false; }
+  }
+  function openWelcome() {
+    var family = state.family || {};
+    var requestBy = known((family.settings || {}).requestBy);
+    document.getElementById('welcome-label').textContent = family.label || 'your family letter';
+    document.getElementById('welcome-by').textContent = requestBy ? 'Please add everything by ' + requestBy + '.' : '';
+    document.getElementById('welcome-hide').checked = welcomeHidden();
+    welcome.showModal();
+  }
+  welcome.addEventListener('close', function () {
+    var hide = document.getElementById('welcome-hide').checked;
+    try {
+      if (hide) localStorage.setItem(welcomeKey(), '1');
+      else localStorage.removeItem(welcomeKey());
+    } catch (e) {}
+  });
+
+  var MAX_PER_PERSON = 3;
+
+  // Same matching the server uses for the limit.
+  function personKey(value) { return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+
+  // The people on this page: anyone with a request, plus anyone added on this device who has none yet.
+  function peopleKey() { return 'pl-people-' + state.token; }
+  function savedPeople() {
+    if (state.people) return state.people;
+    try { state.people = JSON.parse(localStorage.getItem(peopleKey()) || '[]') || []; } catch (e) { state.people = []; }
+    return state.people;
+  }
+  function savePeople(names) {
+    state.people = names;
+    try { localStorage.setItem(peopleKey(), JSON.stringify(names)); } catch (e) {}
+  }
+  function peopleIn(family) {
+    var people = [];
+    function find(name) {
+      var key = personKey(name);
+      var p = people.filter(function (x) { return x.key === key; })[0];
+      if (!p) { p = { key: key, name: name, items: [] }; people.push(p); }
+      return p;
+    }
+    savedPeople().forEach(find);
+    family.items.forEach(function (it) { if (it.forWhom) find(it.forWhom).items.push(it); });
+    savePeople(people.map(function (p) { return p.name; }));
+    return people;
+  }
+
+  function renderPeople(family, people, current) {
+    var requestBy = known(family.settings.requestBy);
+    return h('section', { className: 'path' }, [
+      h('h2', { text: people.length ? 'Who is it for?' : 'Who’s in your family?' }),
+      h('p', { className: 'small', text: people.length
+        ? 'Tap a person to see their list or add to it.'
+        : 'Add the first person, then choose what they’d like. You can add as many people as you need.' }),
+      people.length > 0 && h('div', { className: 'people' }, people.map(function (p) {
+        return h('button', { type: 'button', className: 'person', 'aria-pressed': String(p === current), on: { click: function () {
+          state.person = p.key;
+          state.addingPerson = false;
+          renderFamily(state.family);
+        } } }, [p.name, h('span', { text: p.items.length + ' of ' + MAX_PER_PERSON })]);
+      }).concat(state.addingPerson ? [] : [
+        h('button', { type: 'button', className: 'person add', text: '+ Add a person', on: { click: function () {
+          state.addingPerson = true;
+          renderFamily(state.family);
+        } } })
+      ])),
+      state.addingPerson && renderAddPerson(people),
+      h('p', { className: 'small', text: 'Donors see this as ' + family.label + ', with no names.' + (requestBy ? ' Please add everything by ' + requestBy + '.' : '') + ' We’ll do our best, but we can’t promise everything on a list.' }),
+      h('button', { type: 'button', className: 'linkish', text: 'How this works', on: { click: openWelcome } })
+    ]);
+  }
+
+  function renderAddPerson(people) {
+    var form = document.getElementById('person-template').content.firstElementChild.cloneNode(true);
+    var fields = form.elements;
+    var cancel = form.querySelector('[data-cancel]');
+    cancel.hidden = !people.length;
+    cancel.addEventListener('click', function () {
+      state.addingPerson = false;
+      renderFamily(state.family);
+    });
+    fields.who.addEventListener('change', function () {
+      fields.age.closest('label').hidden = fields.who.value === 'Whole family';
+    });
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var who = fields.who.value;
+      var age = fields.age.value.trim();
+      var problem = !who ? 'Choose who you want to add.'
+        : who !== 'Whole family' && age && !/^[0-9]/.test(age) ? 'Enter an age like 9 or 6 months, or leave it blank.' : '';
+      if (problem) {
+        form.querySelector('.error').textContent = problem;
+        return;
+      }
+      var base = who === 'Whole family' || !age ? who : who + ', ' + age;
+      var name = base;
+      var taken = function (n) { return people.some(function (p) { return p.key === personKey(n); }); };
+      // Two sons the same age get separate lists: "Son, 9" and "Son, 9 (2)".
+      for (var n = 2; who !== 'Whole family' && taken(name); n++) name = base + ' (' + n + ')';
+      if (!taken(name)) savePeople(savedPeople().concat(name));
+      state.person = personKey(name);
+      state.addingPerson = false;
+      renderFamily(state.family);
+    });
+    return form;
+  }
+
+  // Half-filled forms are kept per person, so switching between people doesn't lose what was typed.
+  function renderAddForm(person) {
+    if (person.items.length >= MAX_PER_PERSON) {
+      return h('div', { className: 'path' }, [
+        h('h2', { text: 'That’s all ' + MAX_PER_PERSON + ' for ' + person.name }),
+        h('p', { text: 'To ask for something else, remove one of their requests first. You can still add requests for other people.' })
+      ]);
+    }
+    if (state.forms[person.key]) return state.forms[person.key];
+
+    var form = document.getElementById('add-template').content.firstElementChild.cloneNode(true);
+    var fields = form.elements;
+    var error = form.querySelector('.error');
+    form.querySelector('h2').textContent = 'Add for ' + person.name;
+    state.forms[person.key] = form;
+
+    function syncKind() {
+      var kind = fields.kind.value;
+      form.querySelectorAll('[data-for]').forEach(function (n) { n.hidden = n.getAttribute('data-for') !== kind; });
+    }
+    form.querySelectorAll('[name=kind]').forEach(function (r) { r.addEventListener('change', syncKind); });
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var button = form.querySelector('[type=submit]');
+      var giftCard = fields.kind.value === 'gift';
+      error.textContent = '';
+      button.disabled = true;
+      call('addItem', state.token, {
+        kind: fields.kind.value,
+        what: giftCard ? '' : fields.what.value,
+        link: giftCard ? '' : fields.link.value,
+        store: giftCard ? fields.store.value : '',
+        amount: giftCard ? fields.amount.value : '',
+        forWhom: person.name,
+        priority: fields.priority.value
+      }).then(function (family) {
+        delete state.forms[person.key];
+        renderFamily(family);
+        toast('Added for ' + person.name + '.');
+      }, function (err) {
+        error.textContent = message(err);
+        button.disabled = false;
+      });
+    });
+    return form;
+  }
+
+  function renderPersonList(family, person) {
+    return h('div', { className: 'path' }, [
+      h('h2', { text: 'List for ' + person.name }),
+      h('p', { className: 'small', text: person.items.length + ' of ' + MAX_PER_PERSON + ' requests' }),
+      person.items.length
+        ? h('ul', { className: 'items' }, person.items.map(function (it) {
+            return h('li', { className: 'item' }, [
+              itemDetails(it),
+              it.locked
+                ? h('span', { className: 'pill', text: 'Being taken care of' })
+                : h('button', { type: 'button', className: 'btn quiet', text: 'Remove', on: { click: function (e) { removeOwn(it, e.currentTarget); } } })
+            ]);
+          }))
+        : h('p', { text: 'Nothing yet. Add their first request.' }),
+      !person.items.length && h('button', { type: 'button', className: 'linkish', text: 'Remove ' + person.name, on: { click: function () {
+        savePeople(savedPeople().filter(function (n) { return personKey(n) !== person.key; }));
+        delete state.forms[person.key];
+        state.person = '';
+        renderFamily(state.family);
+      } } })
+    ]);
+  }
+
+  function removeOwn(item, button) {
+    button.disabled = true;
+    call('removeItem', state.token, item.id).then(renderFamily, function (err) {
+      button.disabled = false;
+      toast(message(err));
+    });
+  }
+
+  // ---- Volunteer view (?v=<token>) ----
+
+  var VOLUNTEER_STATUS = { open: 'Not covered yet', claimed: 'A donor is getting this', covered: 'Being bought' };
+
+  function loadVolunteer() {
+    setLede('Your volunteer page. Please don’t share the link.');
+    call('getVolunteer', state.volunteer).then(renderVolunteer, function (err) { showError(message(err)); });
+  }
+
+  function renderVolunteer(data) {
+    renderFooter(data.settings);
+    var count = data.families.length;
+    // A wrapper div, since h() skips false children but replaceChildren would print them.
+    app.replaceChildren(h('div', { style: 'display:grid;gap:40px' }, [
+      h('div', { className: 'path' }, [
+        h('h2', { text: 'Thanks for helping, ' + data.name.split(' ')[0] + '!' }),
+        h('p', { text: count
+          ? 'You’re delivering to ' + (count === 1 ? '1 family' : count + ' families') + '. Amazon orders for them will be shipped to your home, and donors may drop things off there too. Please wrap everything and bring it to them.'
+          : 'You don’t have any families yet. Check back once the organizer assigns you some.' }),
+        h('p', { className: 'small', text: 'This page updates as things get covered. Family names are just for you, so please keep them private.' })
+      ]),
+      renderMyDropoff(data),
+      count > 0 && h('section', null, [
+        h('h2', { text: 'Your families' }),
+        h('div', { className: 'families' }, data.families.map(renderVolunteerFamily))
+      ])
+    ]));
+  }
+
+  // Where donors bring things for this volunteer's families. Shown to a donor only after they claim something.
+  function renderMyDropoff(data) {
+    var address = h('input', { name: 'address', maxlength: '200', autocomplete: 'street-address', placeholder: '123 Pages Lane. Porch is fine.', value: data.address || '' });
+    var contact = h('input', { name: 'contact', maxlength: '120', autocomplete: 'tel', placeholder: 'Phone number or email', value: data.contact || '' });
+    var error = h('p', { className: 'error', role: 'alert' });
+    var button = h('button', { type: 'submit', className: 'btn', text: 'Save' });
+    var form = h('form', { className: 'path' + (data.address ? '' : ' unassigned'), novalidate: '' }, [
+      h('h2', { text: 'Your drop-off info' }),
+      h('p', { className: 'small', text: data.address
+        ? 'Donors who say they’ll get something for your families are shown this, so they know where to bring it.'
+        : 'Please add where donors should drop things off. Until you do, donors who claim something for your families are told they’ll get the address later.' }),
+      h('label', null, ['Drop-off address', address, h('span', { className: 'hint', text: 'Add anything helpful, like “porch is fine” or “side door”.' })]),
+      h('label', null, ['Phone or email (optional)', contact, h('span', { className: 'hint', text: 'So donors can reach you about drop-off.' })]),
+      error,
+      button
+    ]);
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      error.textContent = '';
+      button.disabled = true;
+      call('setMyDropoff', state.volunteer, address.value, contact.value).then(function (fresh) {
+        renderVolunteer(fresh);
+        toast('Saved. Donors will see this when they claim something.');
+      }, function (err) {
+        error.textContent = message(err);
+        button.disabled = false;
+      });
+    });
+    return form;
+  }
+
+  function renderVolunteerFamily(f) {
+    var covered = f.items.filter(function (it) { return it.status !== 'open'; }).length;
+    return h('section', { className: 'family' }, [
+      h('div', { className: 'family-head' }, [
+        h('h3', { text: f.name || f.label }),
+        h('span', { className: 'small', text: f.label })
+      ]),
+      f.notes && h('p', { className: 'notes', text: f.notes }),
+      h('p', { className: 'small', text: f.items.length
+        ? covered + ' of ' + f.items.length + ' covered so far'
+        : 'They haven’t asked for anything yet.' }),
+      f.items.length > 0 && h('ul', { className: 'items' }, f.items.map(function (it) {
+        return h('li', { className: 'item' + (it.status === 'open' ? ' done' : '') }, [
+          itemDetails(it),
+          h('div', { className: 'req-side' }, [
+            h('span', { className: 'pill', text: VOLUNTEER_STATUS[it.status] || '' }),
+            it.status === 'claimed' && it.claimedBy && h('span', { className: 'small', text: it.claimedBy + (it.claimerContact ? ', ' + it.claimerContact : '') })
+          ])
+        ]);
+      }))
+    ]);
+  }
+
+  // ---- Control panel (organizer only, ?admin=<key>) ----
+
+  function loadAdmin() {
+    setLede('Your control panel. Keep this link to yourself.');
+    call('getAdmin', state.admin).then(renderAdmin, function (err) { showError(message(err)); });
+  }
+
+  function renderAdmin(data) {
+    var names = data.volunteers.map(function (v) { return v.name; });
+    var active = data.families.filter(function (f) { return f.active; });
+    var unassigned = active.filter(function (f) { return !f.volunteer; }).length;
+
+    app.replaceChildren(
+      h('section', null, [
+        h('div', { className: 'section-head' }, [
+          h('h2', { text: 'Families' }),
+          h('span', { className: 'small', text: data.families.length
+            ? (unassigned ? unassigned + ' still need a volunteer' : 'Every family has a volunteer')
+            : '' })
+        ]),
+        data.families.length
+          ? h('div', { className: 'families' }, data.families.map(function (f) { return renderAdminFamily(f, names); }))
+          : h('p', { className: 'small', text: 'No families yet. Add one below.' })
+      ]),
+      h('div', { className: 'paths' }, [renderAddFamily(names), renderVolunteers(data.volunteers)]),
+      renderReset(data)
+    );
+  }
+
+  // Disables a button while a call runs, then re-renders the panel with what comes back.
+  function adminAction(button, promise, done) {
+    button.disabled = true;
+    promise.then(function (data) {
+      renderAdmin(data);
+      if (done) toast(done);
+    }, function (err) {
+      button.disabled = false;
+      toast(message(err));
+    });
+  }
+
+  function renderReset(data) {
+    var button = h('button', { type: 'button', className: 'btn', text: 'Remove all families', on: { click: function () {
+      if (!window.confirm('Remove every family and all their requests? Their links stop working. Volunteers stay. This can’t be undone.')) return;
+      adminAction(button, call('resetAll', state.admin), 'All families and requests removed.');
+    } } });
+    if (!data.families.length) button.disabled = true;
+    return h('section', { className: 'path' }, [
+      h('h2', { text: 'Start over' }),
+      h('p', { className: 'small', text: 'Removes every family and all their requests, for example after showing the site with sample data. Volunteers, their links and their addresses stay. New families start again at Family A.' }),
+      h('div', null, [button])
+    ]);
+  }
+
+  function volunteerSelect(names, current) {
+    var options = [''].concat(names);
+    if (current && !names.some(function (n) { return n.toLowerCase() === current.toLowerCase(); })) options.push(current);
+    var select = h('select', null, options.map(function (n) {
+      return h('option', { value: n, text: n || 'Not assigned yet' });
+    }));
+    select.value = options.filter(function (n) { return n.toLowerCase() === (current || '').toLowerCase(); })[0] || '';
+    return select;
+  }
+
+  function renderAdminFamily(f, names) {
+    var select = volunteerSelect(names, f.volunteer);
+    select.addEventListener('change', function () {
+      select.disabled = true;
+      var chosen = select.value;
+      call('assignVolunteer', state.admin, f.code, chosen).then(function (data) {
+        renderAdmin(data);
+        toast('Family ' + f.code + (chosen ? ': ' + chosen : ' has no volunteer now'));
+      }, function (err) {
+        select.value = f.volunteer || '';
+        select.disabled = false;
+        toast(message(err));
+      });
+    });
+
+    var link = h('input', { readonly: '', value: f.link || '', 'aria-label': 'Private link for Family ' + f.code });
+    var copy = h('button', { type: 'button', className: 'btn quiet', text: 'Copy link', on: { click: function () { copyLink(link); } } });
+    var clear = h('button', { type: 'button', className: 'linkish', text: 'Clear their requests', on: { click: function () {
+      if (!window.confirm('Remove all ' + f.requests + ' requests from Family ' + f.code + '’s list? This can’t be undone.')) return;
+      adminAction(clear, call('clearFamilyItems', state.admin, f.code), 'Family ' + f.code + '’s list is empty now.');
+    } } });
+
+    return h('div', { className: 'family admin-row' + (f.active && !f.volunteer ? ' unassigned' : '') }, [
+      h('div', { className: 'who' }, [
+        h('h3', { text: 'Family ' + f.code }),
+        h('strong', { text: f.name }),
+        !f.active && h('span', { className: 'pill', text: 'Hidden' })
+      ]),
+      h('p', { className: 'small', text: f.requests
+        ? f.requests + (f.requests === 1 ? ' request, ' : ' requests, ') + f.open + ' still needed'
+        : 'No requests yet' }),
+      h('label', null, ['Volunteer', select]),
+      f.active && !f.volunteer && h('p', { className: 'small', text: 'Donors can’t see this family’s list until it has a volunteer.' }),
+      f.link && h('div', { className: 'link-row' }, [link, copy]),
+      f.requests > 0 && renderAdminRequests(f),
+      f.requests > 0 && clear
+    ]);
+  }
+
+  var ADMIN_STATUS = { open: 'Still needed', claimed: 'A donor is getting it', covered: 'Bought with the fund' };
+  state.openRequests = {};
+
+  // Each request with who's getting it, plus buttons to mark it bought with the fund or reopen it.
+  function renderAdminRequests(f) {
+    var details = h('details', { className: 'reqs' }, [
+      h('summary', { text: 'See requests (' + f.requests + ')' }),
+      h('ul', { className: 'items' }, f.items.map(function (it) {
+        var button;
+        if (it.status === 'open') {
+          button = h('button', { type: 'button', className: 'btn quiet', text: 'Bought with the fund', on: { click: function () {
+            adminAction(button, call('setItemStatus', state.admin, it.id, 'covered'), 'Marked as bought with the fund.');
+          } } });
+        } else {
+          button = h('button', { type: 'button', className: 'linkish', text: 'Reopen', on: { click: function () {
+            var ask = it.status === 'claimed'
+              ? 'Put this back on the list for donors? ' + (it.claimedBy || 'The donor') + ' will no longer be down as getting it.'
+              : 'Put this back on the list for donors?';
+            if (!window.confirm(ask)) return;
+            adminAction(button, call('setItemStatus', state.admin, it.id, 'open'), 'Back on the list.');
+          } } });
+        }
+        return h('li', { className: 'item' + (it.status === 'open' ? '' : ' done') }, [
+          itemDetails(it),
+          h('div', { className: 'req-side' }, [
+            h('span', { className: 'pill', text: ADMIN_STATUS[it.status] }),
+            it.status === 'claimed' && it.claimedBy && h('span', { className: 'small', text: it.claimedBy + (it.claimerContact ? ', ' + it.claimerContact : '') }),
+            button
+          ])
+        ]);
+      }))
+    ]);
+    if (state.openRequests[f.code]) details.open = true;
+    details.addEventListener('toggle', function () { state.openRequests[f.code] = details.open; });
+    return details;
+  }
+
+  function copyText(text, doneMessage) {
+    var done = function () { toast(doneMessage); };
+    var fallback = function () {
+      var area = h('textarea', { readonly: '', style: 'position:fixed;top:0;left:0;opacity:0' });
+      area.value = text;
+      document.body.appendChild(area);
+      area.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      area.remove();
+      if (ok) done(); else window.prompt('Copy this link:', text);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
+    else fallback();
+  }
+
+  function copyLink(input) {
+    var done = function () { toast('Copied. Send it only to that family.'); };
+    var fallback = function () {
+      input.focus();
+      input.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      if (ok) done(); else toast('The link is selected. Copy it from there.');
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(input.value).then(done, fallback);
+    else fallback();
+  }
+
+  function renderAddFamily(names) {
+    var nameInput = h('input', { maxlength: '100', placeholder: 'The Smith family' });
+    var select = volunteerSelect(names, '');
+    var error = h('p', { className: 'error', role: 'alert' });
+    var button = h('button', { type: 'submit', className: 'btn', text: 'Add family' });
+    var form = h('form', { className: 'path', novalidate: '' }, [
+      h('h2', { text: 'Add a family' }),
+      h('p', { className: 'small', text: 'Only you see family names. They get a letter and their own private link.' }),
+      h('label', null, ['Family name', nameInput]),
+      h('label', null, ['Volunteer', select]),
+      error,
+      button
+    ]);
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      error.textContent = '';
+      button.disabled = true;
+      call('addFamily', state.admin, nameInput.value, select.value).then(function (data) {
+        renderAdmin(data);
+        toast('Family added. Their link is ready to copy.');
+      }, function (err) {
+        error.textContent = message(err);
+        button.disabled = false;
+      });
+    });
+    return form;
+  }
+
+  function renderVolunteers(volunteers) {
+    var text = h('textarea', { placeholder: 'One name per line', 'aria-label': 'Volunteer names' });
+    var error = h('p', { className: 'error', role: 'alert' });
+    var button = h('button', { type: 'submit', className: 'btn', text: 'Add volunteers' });
+    var form = h('form', { novalidate: '' }, [text, error, button]);
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      error.textContent = '';
+      button.disabled = true;
+      call('addVolunteers', state.admin, text.value).then(function (data) {
+        renderAdmin(data);
+        toast('Volunteers added.');
+      }, function (err) {
+        error.textContent = message(err);
+        button.disabled = false;
+      });
+    });
+
+    return h('div', { className: 'path' }, [
+      h('h2', { text: 'Volunteers' }),
+      h('p', { className: 'small', text: 'A donor who claims something sees the drop-off address of that family’s volunteer. Volunteers can set it themselves on their own page, or you can here. Changes save when you leave the box.' }),
+      volunteers.length
+        ? h('ul', { className: 'vols' }, volunteers.map(function (v) {
+            var address = h('input', { value: v.address || '', maxlength: '200', placeholder: 'Drop-off address', 'aria-label': v.name + '’s drop-off address' });
+            address.addEventListener('change', function () {
+              address.disabled = true;
+              call('setVolunteerAddress', state.admin, v.name, address.value).then(function () {
+                address.disabled = false;
+                toast('Saved ' + v.name + '’s drop-off address.');
+              }, function (err) {
+                address.disabled = false;
+                toast(message(err));
+              });
+            });
+            return h('li', null, [
+              h('div', null, [
+                h('strong', { text: v.name }),
+                h('div', { className: 'count', text: v.families.length
+                  ? 'Family ' + v.families.join(', ')
+                  : 'No families yet' })
+              ]),
+              h('div', { className: 'addr' }, [address]),
+              h('div', { className: 'vol-actions' }, [
+                v.link && h('button', { type: 'button', className: 'btn quiet', text: 'Copy link', on: { click: function () {
+                  copyText(v.link, 'Copied ' + v.name + '’s link. Send it only to them.');
+                } } }),
+                !v.families.length && h('button', { type: 'button', className: 'btn quiet', text: 'Remove', on: { click: function (e) {
+                  var b = e.currentTarget;
+                  b.disabled = true;
+                  call('removeVolunteer', state.admin, v.name).then(renderAdmin, function (err) { b.disabled = false; toast(message(err)); });
+                } } })
+              ])
+            ]);
+          }))
+        : h('p', { className: 'small', text: 'No volunteers yet.' }),
+      form
+    ]);
+  }
+
+  // ---- Start ----
+
+  function boot() {
+    var p = window.PL_PREVIEW_PARAMS;
+    if (!p) {
+      p = {};
+      new URLSearchParams(location.search).forEach(function (v, k) { p[k] = v; });
+    }
+    state.token = p.f || '';
+    state.admin = p.admin || '';
+    state.volunteer = p.v || '';
+    if (state.admin) loadAdmin();
+    else if (state.volunteer) loadVolunteer();
+    else if (state.token) loadFamily();
+    else loadBoard();
+  }
+
+  // On this computer (or in a Claude preview) use made-up data from dev-mock.js, unless ?live=1.
+  var local = /^(localhost|127\.0\.0\.1|)$/.test(location.hostname) || /claude/.test(location.hostname);
+  if (local && !/[?&]live=1/.test(location.search)) {
+    var mock = document.createElement('script');
+    mock.src = 'dev-mock.js';
+    mock.onload = boot;
+    mock.onerror = boot;
+    document.head.appendChild(mock);
+  } else {
+    boot();
+  }
+</script>
+</body>
+</html>
