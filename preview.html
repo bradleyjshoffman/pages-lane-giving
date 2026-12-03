@@ -957,8 +957,7 @@
           ? h('div', { className: 'families' }, data.families.map(function (f) { return renderAdminFamily(f, names); }))
           : h('p', { className: 'small', text: 'No families yet. Add one below.' })
       ]),
-      h('div', { className: 'paths' }, [renderAddFamily(names), renderVolunteers(data.volunteers)]),
-      renderReset(data)
+      h('div', { className: 'paths' }, [renderAddFamily(names), renderVolunteers(data.volunteers)])
     );
   }
 
@@ -972,19 +971,6 @@
       button.disabled = false;
       toast(message(err));
     });
-  }
-
-  function renderReset(data) {
-    var button = h('button', { type: 'button', className: 'btn', text: 'Remove all families', on: { click: function () {
-      if (!window.confirm('Remove every family and all their requests? Their links stop working. Volunteers stay. This can’t be undone.')) return;
-      adminAction(button, call('resetAll', state.admin), 'All families and requests removed.');
-    } } });
-    if (!data.families.length) button.disabled = true;
-    return h('section', { className: 'path' }, [
-      h('h2', { text: 'Start over' }),
-      h('p', { className: 'small', text: 'Removes every family and all their requests, for example after showing the site with sample data. Volunteers, their links and their addresses stay. New families start again at Family A.' }),
-      h('div', null, [button])
-    ]);
   }
 
   function volunteerSelect(names, current) {
