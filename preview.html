@@ -803,6 +803,7 @@
   }
 
   function renderPersonList(family, person) {
+    var removeError = h('p', { className: 'error', role: 'alert' });
     return h('div', { className: 'path' }, [
       h('h2', { text: 'List for ' + personTitle(person) }),
       h('p', { className: 'small', text: person.items.length + ' of ' + MAX_PER_PERSON + ' requests' }),
@@ -819,17 +820,25 @@
       person.saved && (state.naming === person.key
         ? renderNameForm('Save name', person.first, function (name) { return call('renamePerson', state.token, person.label, name); })
         : h('button', { type: 'button', className: 'linkish', text: person.first ? 'Change name' : 'Add a first name', on: { click: function () { startNaming(person.key); } } })),
-      person.saved && !person.items.length && h('button', { type: 'button', className: 'linkish', text: 'Remove ' + person.label, on: { click: function (e) {
+      h('button', { type: 'button', className: 'linkish', text: 'Remove ' + person.label, on: { click: function (e) {
         var button = e.currentTarget;
+        var count = person.items.length;
+        removeError.textContent = '';
+        if (person.items.some(function (it) { return it.locked; })) {
+          removeError.textContent = 'Something for ' + person.label + ' is already being taken care of, so they can’t be removed. Contact the organizer if that needs to change.';
+          return;
+        }
+        if (!window.confirm('Remove ' + personTitle(person) + (count ? ' and their ' + (count === 1 ? 'request' : count + ' requests') : '') + '?')) return;
         button.disabled = true;
         call('removePerson', state.token, person.label).then(function (fresh) {
           delete state.forms[person.key];
           renderFamily(fresh);
         }, function (err) {
           button.disabled = false;
-          toast(message(err));
+          removeError.textContent = message(err);
         });
-      } } })
+      } } }),
+      removeError
     ]);
   }
 
