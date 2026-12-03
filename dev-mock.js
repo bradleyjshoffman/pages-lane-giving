@@ -13,9 +13,12 @@
   var volunteers = ['Brian Hall', 'Danny Sorensen', 'Sam Carpenter'];
   var addresses = { 'Brian Hall': '123 Sample Street (made up)' };
   var contacts = {};
+  var people = [{ family: 'A', label: 'Child 1', name: 'Samplename' }];
+  function pkey(v) { return String(v || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+  function personName(code, it) { var p = people.filter(function (x) { return x.family === code && pkey(x.label) === pkey(it.forWhom); })[0]; return p ? p.name : ''; }
   var ADMIN = 'demo-admin-key-0000';
   var items = [
-    { id: 'r1', family: 'A', what: 'Lego Classic set', forWhom: 'Son, 9', link: 'https://www.amazon.com/', giftCard: false, store: '', amount: '', priority: 'Top choice', status: 'open' , image: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 72'><rect width='72' height='72' fill='%23f4c430'/><text x='36' y='44' font-size='20' text-anchor='middle' font-family='sans-serif'>pic</text></svg>" },
+    { id: 'r1', family: 'A', what: 'Lego Classic set', forWhom: 'Child 1', link: 'https://www.amazon.com/', giftCard: false, store: '', amount: '', priority: 'Top choice', status: 'open' , image: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 72'><rect width='72' height='72' fill='%23f4c430'/><text x='36' y='44' font-size='20' text-anchor='middle' font-family='sans-serif'>pic</text></svg>" },
     { id: 'r2', family: 'A', what: 'Winter coat, girls size 8', forWhom: 'Daughter, 7', link: '', giftCard: false, store: '', amount: '', priority: 'Top choice', status: 'claimed' },
     { id: 'r3', family: 'A', what: 'Target gift card', forWhom: 'Whole family', link: '', giftCard: true, store: 'Target', amount: '50', priority: 'Would love', status: 'open' },
     { id: 'r4', family: 'B', what: 'Over-ear headphones', forWhom: 'Teen, 14', link: 'https://www.amazon.com/', giftCard: false, store: '', amount: '', priority: 'Top choice', status: 'covered' },
@@ -74,8 +77,37 @@
       var f = family(token);
       return {
         label: 'Family ' + f.code, settings: settings,
+        people: people.filter(function (p) { return p.family === f.code; }).map(function (p) { return { label: p.label, name: p.name }; }),
         items: itemsFor(f.code).map(function (it) { var v = view(it); v.locked = v.status !== 'open'; delete v.status; return v; })
       };
+    },
+    addPerson: function (token, kind, name) {
+      var f = family(token);
+      if (!String(name || '').trim()) throw new Error('Add their first name, for the gift tag.');
+      var used = people.filter(function (p) { return p.family === f.code; }).map(function (p) { return pkey(p.label); })
+        .concat(itemsFor(f.code).map(function (it) { return pkey(it.forWhom); }));
+      var n = 1;
+      while (used.indexOf(pkey(kind + ' ' + n)) >= 0) n++;
+      people.push({ family: f.code, label: kind + ' ' + n, name: String(name || '').trim() });
+      var out = api.getFamily(token);
+      out.added = kind + ' ' + n;
+      return out;
+    },
+    renamePerson: function (token, label, name) {
+      var f = family(token);
+      if (!String(name || '').trim()) throw new Error('Add their first name, for the gift tag.');
+      var p = people.filter(function (x) { return x.family === f.code && pkey(x.label) === pkey(label); })[0];
+      if (!p) throw new Error("That person isn't on your page anymore. Reload the page.");
+      p.name = String(name || '').trim();
+      return api.getFamily(token);
+    },
+    removePerson: function (token, label) {
+      var f = family(token);
+      var theirs = itemsFor(f.code).filter(function (it) { return pkey(it.forWhom) === pkey(label); });
+      if (theirs.some(function (it) { return it.status !== 'open'; })) throw new Error('Something for ' + label + " is already being taken care of, so they can't be removed. Contact the organizer if that needs to change.");
+      items = items.filter(function (it) { return theirs.indexOf(it) < 0; });
+      people = people.filter(function (x) { return !(x.family === f.code && pkey(x.label) === pkey(label)); });
+      return api.getFamily(token);
     },
     addItem: function (token, input) {
       var f = family(token);
@@ -111,7 +143,7 @@
         var list = itemsFor(f.code);
         return {
           code: f.code, name: f.name, volunteer: f.volunteer, active: f.active,
-          items: list.map(function (it) { var v = view(it); v.claimedBy = it.claimedBy || ''; v.claimerContact = it.claimerContact || ''; return v; }),
+          items: list.map(function (it) { var v = view(it); v.personName = personName(f.code, it); v.claimedBy = it.claimedBy || ''; v.claimerContact = it.claimerContact || ''; return v; }),
           link: 'https://script.google.com/macros/s/example/exec?f=' + f.token,
           requests: list.length, open: list.filter(function (it) { return it.status === 'open'; }).length
         };
@@ -133,6 +165,7 @@
             label: 'Family ' + f.code, name: f.name, notes: f.notes || '',
             items: itemsFor(f.code).map(function (it) {
               var v = view(it);
+              v.personName = personName(f.code, it);
               if (v.status === 'claimed') { v.claimedBy = it.claimedBy || 'Sample donor'; v.claimerContact = it.claimerContact || 'sample@example.com'; }
               return v;
             })

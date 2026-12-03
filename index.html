@@ -195,6 +195,15 @@
   }
   #toast.show { opacity: 1; }
 
+  /* Family view: one button per person */
+  .people { display: flex; flex-wrap: wrap; gap: 8px; }
+  .person { font: inherit; font-weight: 700; text-align: left; cursor: pointer; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; }
+  .person span { display: block; font-weight: 400; font-size: .875rem; color: var(--muted); }
+  .person[aria-pressed=true] { background: var(--berry); border-color: var(--berry); color: var(--on-berry); }
+  .person[aria-pressed=true] span { color: inherit; }
+  .person.add { border-style: dashed; }
+  .add-person { border-top: 1px solid var(--line); padding-top: 14px; }
+
   .welcome ol { margin: 0; padding-left: 1.3rem; display: grid; gap: 8px; }
   .welcome label.check { display: flex; align-items: center; gap: 10px; font-weight: 700; }
   .welcome label.check input { width: 20px; height: 20px; accent-color: var(--berry); }
@@ -277,7 +286,7 @@
     <p id="dropoff-what"></p>
     <p id="dropoff-where"></p>
     <p class="category" id="dropoff-address"></p>
-    <p class="small" id="dropoff-contact"></p>
+    <p id="dropoff-contact"></p>
     <p class="small">Take a screenshot so you have this handy.</p>
     <div class="actions"><button class="btn" value="ok">Got it</button></div>
   </form>
@@ -287,10 +296,10 @@
   <form method="dialog" class="welcome">
     <h2 id="welcome-title">Welcome! Here’s how this works</h2>
     <ol>
-      <li><strong>Add what your family would like.</strong> Ask for things from Amazon or a gift card to any store, up to 3 requests per person.</li>
+      <li><strong>Add each person, then what they’d like.</strong> Ask for things from Amazon or a gift card to any store, up to 3 requests per person.</li>
       <li><strong>An Amazon link is best, but you don’t need one.</strong> If you can, paste the link to exactly what you want, and put details like size and color under “What is it?” Or just describe what you want, and we’ll find the closest match we can.</li>
       <li><strong>Mark how much each one matters,</strong> so we know what to get first.</li>
-      <li><strong>Your name stays private.</strong> Donors only see your list as “<span id="welcome-label">your family letter</span>.” Please leave names out of “Who’s it for.”</li>
+      <li><strong>Your family stays private.</strong> Donors only see “<span id="welcome-label">your family letter</span>” and labels like “Child 1.” First names you add are seen only by the organizers and the volunteer who delivers to you, for the gift tags. Please leave names, ages and anything else that could identify you out of the requests themselves.</li>
       <li><strong>Watch your list.</strong> When something shows “Being taken care of,” it’s covered and can’t be removed.</li>
       <li><strong>A volunteer brings everything to you.</strong></li>
     </ol>
@@ -309,7 +318,7 @@
       <label><input type="radio" name="kind" value="item" checked> Something from Amazon</label>
       <label><input type="radio" name="kind" value="gift"> A gift card</label>
     </fieldset>
-    <label data-for="item">What is it?<input name="what" maxlength="200" placeholder="Lego Classic set, size 8 snow boots…"><span class="hint">Include things like size, color or brand.</span></label>
+    <label data-for="item">What is it?<input name="what" maxlength="200" placeholder="Lego Classic set, size 8 snow boots…"><span class="hint">Include things like size, color or brand. Donors see this, so leave out names.</span></label>
     <label data-for="item">Amazon link (optional)<input name="link" type="url" inputmode="url" placeholder="Paste the Amazon link"><span class="hint">On Amazon, tap Share, then Copy link, and paste it here. Without a link, we’ll find the closest match we can.</span></label>
     <label data-for="gift" hidden>Which store?<input name="store" maxlength="80" placeholder="Target, Walmart, Amazon…"></label>
     <label data-for="gift" hidden>How much?
@@ -322,7 +331,6 @@
         <option value="50">$50</option>
       </select>
     </label>
-    <label>Who’s it for?<input name="forWhom" maxlength="60" list="for-options" autocomplete="off" placeholder="Son, 9 · Mom · Whole family"><datalist id="for-options"></datalist><span class="hint">Up to 3 requests per person. Donors see this, so leave out names.</span></label>
     <label>How much does it matter?
       <select name="priority">
         <option>Top choice</option>
@@ -332,6 +340,17 @@
     </label>
     <p class="error" role="alert"></p>
     <button type="submit" class="btn">Add to list</button>
+  </form>
+</template>
+
+<template id="person-template">
+  <form class="add-person" novalidate>
+    <label>First name<input name="name" maxlength="40" autocomplete="off"><span class="hint">This name is never shown to the public. Only the organizers and the volunteer who delivers to you can see it, so they can put it on the gift.</span></label>
+    <p class="error" role="alert"></p>
+    <div class="actions">
+      <button type="button" class="btn quiet" data-cancel>Cancel</button>
+      <button type="submit" class="btn">Save</button>
+    </div>
   </form>
 </template>
 
@@ -423,6 +442,8 @@
     var text = [
       h('strong', { text: it.what }),
       meta && h('span', { className: 'meta', text: meta }),
+      // Only the volunteer's page and the control panel are ever sent this.
+      it.personName && h('span', { className: 'meta', text: 'Name for the gift tag: ' + it.personName }),
       it.link && h('a', { href: it.link, target: '_blank', rel: 'noopener noreferrer', text: 'See it on Amazon' })
     ];
     if (!it.image) return h('div', { className: 'item-main' }, text);
@@ -507,8 +528,8 @@
         return h('li', { className: 'item' }, [
           h('div', { className: 'item-main' }, [
             h('strong', { text: c.what }),
-            h('span', { text: c.address ? 'Drop off at ' + who + '’s home: ' + c.address : 'Drop off at ' + who + '’s home. We’ll send you the address.' }),
-            c.contact && h('span', { className: 'meta', text: 'Questions? Contact ' + who + ' at ' + c.contact + '.' })
+            h('span', { text: c.address ? 'Drop off at ' + who + '’s home: ' + c.address : 'Drop off at ' + who + '’s home.' }),
+            c.contact && h('span', { className: 'meta', text: reachVolunteer(who, c.contact) })
           ])
         ]);
       }))
@@ -551,15 +572,18 @@
   document.getElementById('claim-cancel').addEventListener('click', function () { dialog.close(); });
 
   // Shown right after a claim: the drop-off spot is that family's volunteer's home.
+  function reachVolunteer(who, contact) { return 'Contact ' + who + ' at ' + contact + ' to arrange the drop-off.'; }
+
   function openDropoff(item, d) {
     var giveBy = known((state.settings || {}).giveBy);
     var who = d.volunteer || 'the volunteer';
     document.getElementById('dropoff-what').textContent = 'You’re getting: ' + item.what + '.';
-    document.getElementById('dropoff-where').textContent = d.address
-      ? 'Please drop it off at ' + who + '’s home' + (giveBy ? ' by ' + giveBy : '') + ':'
-      : 'Please drop it off at ' + who + '’s home' + (giveBy ? ' by ' + giveBy : '') + '. We’ll send you the address.';
+    document.getElementById('dropoff-where').textContent =
+      'Please drop it off at ' + who + '’s home' + (giveBy ? ' by ' + giveBy : '') + (d.address ? ':' : '.');
     document.getElementById('dropoff-address').textContent = d.address || '';
-    document.getElementById('dropoff-contact').textContent = d.contact ? 'Questions about drop-off? Contact ' + who + ' at ' + d.contact + '.' : '';
+    document.getElementById('dropoff-address').hidden = !d.address;
+    document.getElementById('dropoff-contact').textContent = d.contact ? reachVolunteer(who, d.contact) : '';
+    document.getElementById('dropoff-contact').hidden = !d.contact;
     document.getElementById('dropoff-dialog').showModal();
   }
 
@@ -586,14 +610,24 @@
   // ---- Family view ----
 
   function loadFamily() {
+    state.forms = {};
+    state.person = '';
+    state.naming = '';
     setLede('This is your family’s private page. Please don’t share the link.');
     call('getFamily', state.token).then(renderFamily, function (err) { showError(message(err)); });
   }
 
+  // Everything on a family's page is per person: pick someone, then add to or remove from their list.
   function renderFamily(family) {
     renderFooter(family.settings);
     state.family = family;
-    app.replaceChildren(h('div', { className: 'paths' }, [renderAddForm(), renderOwnList(family)]));
+    var people = peopleIn(family);
+    var current = people.filter(function (p) { return p.key === state.person; })[0] || people[0];
+    state.person = current ? current.key : '';
+    app.replaceChildren.apply(app, [
+      renderPeople(family, people, current),
+      current && h('div', { className: 'paths' }, [renderAddForm(current), renderPersonList(family, current)])
+    ].filter(Boolean));
     if (!state.welcomeChecked) {
       state.welcomeChecked = true;
       if (!welcomeHidden()) openWelcome();
@@ -623,14 +657,118 @@
     } catch (e) {}
   });
 
-  function renderAddForm() {
+  var MAX_PER_PERSON = 3;
+
+  // Same matching the server uses for the limit.
+  function personKey(value) { return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+
+  // Everyone the family has added, plus anyone an older request was typed for.
+  function peopleIn(family) {
+    var people = [];
+    function find(label) {
+      var key = personKey(label);
+      var p = people.filter(function (x) { return x.key === key; })[0];
+      if (!p) { p = { key: key, label: label, first: '', items: [], saved: false }; people.push(p); }
+      return p;
+    }
+    (family.people || []).forEach(function (x) {
+      var p = find(x.label);
+      p.first = x.name;
+      p.saved = true;
+    });
+    family.items.forEach(function (it) { if (it.forWhom) find(it.forWhom).items.push(it); });
+    // Children first, then adults, each in number order. Older typed labels go at the end.
+    var rank = function (p) {
+      var m = p.key.match(/^(child|adult) ([0-9]+)/);
+      return m ? (m[1] === 'child' ? 0 : 1000) + Number(m[2]) : 2000;
+    };
+    return people.sort(function (a, b) { return rank(a) - rank(b); });
+  }
+  function personTitle(p) { return p.label + (p.first ? ' (' + p.first + ')' : ''); }
+
+  function renderPeople(family, people, current) {
+    var requestBy = known(family.settings.requestBy);
+    var adding = state.naming === 'Child' || state.naming === 'Adult' ? state.naming : '';
+    var adders = ['Child', 'Adult'].map(function (kind) {
+      return h('button', { type: 'button', className: 'person add', text: kind === 'Child' ? '+ Add a child' : '+ Add an adult', on: { click: function () {
+        startNaming(kind);
+      } } });
+    });
+    return h('section', { className: 'path' }, [
+      h('h2', { text: people.length ? 'Who is it for?' : 'Who’s in your family?' }),
+      h('p', { className: 'small', text: people.length
+        ? 'Tap a person to see their list or add to it.'
+        : 'Add the first person, then choose what they’d like. You can add as many people as you need.' }),
+      h('div', { className: 'people' }, people.map(function (p) {
+        return h('button', { type: 'button', className: 'person', 'aria-pressed': String(p === current), on: { click: function () {
+          state.person = p.key;
+          state.naming = '';
+          renderFamily(state.family);
+        } } }, [p.label, h('span', { text: (p.first ? p.first + ' · ' : '') + p.items.length + ' of ' + MAX_PER_PERSON })]);
+      }).concat(adding ? [] : adders)),
+      adding && renderNameForm(adding === 'Child' ? 'Add child' : 'Add adult', '', function (name) {
+        return call('addPerson', state.token, adding, name).then(function (fresh) {
+          state.person = personKey(fresh.added);
+          return fresh;
+        });
+      }),
+      h('p', { className: 'small', text: 'Donors see this as ' + family.label + ', with no names.' + (requestBy ? ' Please add everything by ' + requestBy + '.' : '') + ' We’ll do our best, but we can’t promise everything on a list.' }),
+      h('button', { type: 'button', className: 'linkish', text: 'How this works', on: { click: openWelcome } })
+    ]);
+  }
+
+  // state.naming is 'Child' or 'Adult' while adding someone, or a person's key while changing their name.
+  function startNaming(what) {
+    state.naming = what;
+    renderFamily(state.family);
+    var input = document.querySelector('.add-person input');
+    if (input) input.focus();
+  }
+
+  function renderNameForm(buttonText, value, save) {
+    var form = document.getElementById('person-template').content.firstElementChild.cloneNode(true);
+    var button = form.querySelector('[type=submit]');
+    var error = form.querySelector('.error');
+    button.textContent = buttonText;
+    form.elements.name.value = value;
+    form.querySelector('[data-cancel]').addEventListener('click', function () {
+      state.naming = '';
+      renderFamily(state.family);
+    });
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      error.textContent = form.elements.name.value.trim() ? '' : 'Add their first name, for the gift tag.';
+      if (error.textContent) return;
+      button.disabled = true;
+      save(form.elements.name.value).then(function (fresh) {
+        state.naming = '';
+        renderFamily(fresh);
+      }, function (err) {
+        error.textContent = message(err);
+        button.disabled = false;
+      });
+    });
+    return form;
+  }
+
+  // Half-filled forms are kept per person, so switching between people doesn't lose what was typed.
+  function renderAddForm(person) {
+    if (person.items.length >= MAX_PER_PERSON) {
+      return h('div', { className: 'path' }, [
+        h('h2', { text: 'That’s all ' + MAX_PER_PERSON + ' for ' + personTitle(person) }),
+        h('p', { text: 'To ask for something else, remove one of their requests first. You can still add requests for other people.' })
+      ]);
+    }
+    if (state.forms[person.key]) {
+      state.forms[person.key].querySelector('h2').textContent = 'Add for ' + personTitle(person);
+      return state.forms[person.key];
+    }
+
     var form = document.getElementById('add-template').content.firstElementChild.cloneNode(true);
     var fields = form.elements;
     var error = form.querySelector('.error');
-
-    // Suggest the people already on the list, so "Son, 9" stays "Son, 9" and counts toward the same 3.
-    var datalist = form.querySelector('datalist');
-    peopleOn(state.family).forEach(function (p) { datalist.appendChild(h('option', { value: p.name })); });
+    form.querySelector('h2').textContent = 'Add for ' + personTitle(person);
+    state.forms[person.key] = form;
 
     function syncKind() {
       var kind = fields.kind.value;
@@ -650,11 +788,12 @@
         link: giftCard ? '' : fields.link.value,
         store: giftCard ? fields.store.value : '',
         amount: giftCard ? fields.amount.value : '',
-        forWhom: fields.forWhom.value,
+        forWhom: person.label,
         priority: fields.priority.value
       }).then(function (family) {
+        delete state.forms[person.key];
         renderFamily(family);
-        toast('Added to your list.');
+        toast('Added for ' + person.label + '.');
       }, function (err) {
         error.textContent = message(err);
         button.disabled = false;
@@ -663,31 +802,13 @@
     return form;
   }
 
-  // Each person on a family's list with how many requests they have, matched the way the server counts.
-  var MAX_PER_PERSON = 3;
-  function personKey(value) { return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
-  function peopleOn(family) {
-    var people = [];
-    ((family && family.items) || []).forEach(function (it) {
-      if (!it.forWhom) return;
-      var p = people.filter(function (x) { return x.key === personKey(it.forWhom); })[0];
-      if (p) p.count++;
-      else people.push({ key: personKey(it.forWhom), name: it.forWhom, count: 1 });
-    });
-    return people;
-  }
-
-  function renderOwnList(family) {
-    var requestBy = known(family.settings.requestBy);
-    var people = peopleOn(family);
+  function renderPersonList(family, person) {
+    var removeError = h('p', { className: 'error', role: 'alert' });
     return h('div', { className: 'path' }, [
-      h('h2', { text: 'Your list' }),
-      h('p', { className: 'small', text: 'Donors see this as ' + family.label + ', with no names.' + (requestBy ? ' Please add everything by ' + requestBy + '.' : '') }),
-      people.length > 0 && h('p', { className: 'small', text: people.map(function (p) {
-        return p.name + ': ' + p.count + ' of ' + MAX_PER_PERSON;
-      }).join(' · ') }),
-      family.items.length
-        ? h('ul', { className: 'items' }, family.items.map(function (it) {
+      h('h2', { text: 'List for ' + personTitle(person) }),
+      h('p', { className: 'small', text: person.items.length + ' of ' + MAX_PER_PERSON + ' requests' }),
+      person.items.length
+        ? h('ul', { className: 'items' }, person.items.map(function (it) {
             return h('li', { className: 'item' }, [
               itemDetails(it),
               it.locked
@@ -695,9 +816,29 @@
                 : h('button', { type: 'button', className: 'btn quiet', text: 'Remove', on: { click: function (e) { removeOwn(it, e.currentTarget); } } })
             ]);
           }))
-        : h('p', { text: 'Nothing yet. Add your first request.' }),
-      h('p', { className: 'small', text: 'We’ll do our best, but we can’t promise everything on a list.' }),
-      h('button', { type: 'button', className: 'linkish', text: 'How this works', on: { click: openWelcome } })
+        : h('p', { text: 'Nothing yet. Add their first request.' }),
+      person.saved && (state.naming === person.key
+        ? renderNameForm('Save name', person.first, function (name) { return call('renamePerson', state.token, person.label, name); })
+        : h('button', { type: 'button', className: 'linkish', text: person.first ? 'Change name' : 'Add a first name', on: { click: function () { startNaming(person.key); } } })),
+      h('button', { type: 'button', className: 'linkish', text: 'Remove ' + person.label, on: { click: function (e) {
+        var button = e.currentTarget;
+        var count = person.items.length;
+        removeError.textContent = '';
+        if (person.items.some(function (it) { return it.locked; })) {
+          removeError.textContent = 'Something for ' + person.label + ' is already being taken care of, so they can’t be removed. Contact the organizer if that needs to change.';
+          return;
+        }
+        if (!window.confirm('Remove ' + personTitle(person) + (count ? ' and their ' + (count === 1 ? 'request' : count + ' requests') : '') + '?')) return;
+        button.disabled = true;
+        call('removePerson', state.token, person.label).then(function (fresh) {
+          delete state.forms[person.key];
+          renderFamily(fresh);
+        }, function (err) {
+          button.disabled = false;
+          removeError.textContent = message(err);
+        });
+      } } }),
+      removeError
     ]);
   }
 
@@ -744,13 +885,13 @@
     var contact = h('input', { name: 'contact', maxlength: '120', autocomplete: 'tel', placeholder: 'Phone number or email', value: data.contact || '' });
     var error = h('p', { className: 'error', role: 'alert' });
     var button = h('button', { type: 'submit', className: 'btn', text: 'Save' });
-    var form = h('form', { className: 'path' + (data.address ? '' : ' unassigned'), novalidate: '' }, [
+    var form = h('form', { className: 'path' + (data.contact ? '' : ' unassigned'), novalidate: '' }, [
       h('h2', { text: 'Your drop-off info' }),
-      h('p', { className: 'small', text: data.address
-        ? 'Donors who say they’ll get something for your families are shown this, so they know where to bring it.'
-        : 'Please add where donors should drop things off. Until you do, donors who claim something for your families are told they’ll get the address later.' }),
-      h('label', null, ['Drop-off address', address, h('span', { className: 'hint', text: 'Add anything helpful, like “porch is fine” or “side door”.' })]),
-      h('label', null, ['Phone or email (optional)', contact, h('span', { className: 'hint', text: 'So donors can reach you about drop-off.' })]),
+      h('p', { className: 'small', text: data.contact
+        ? 'Donors who say they’ll get something for your families are shown this, so they can arrange the drop-off with you.'
+        : 'Please add your phone number, so donors who are getting something for your families can arrange the drop-off with you. Only people who claim something see it.' }),
+      h('label', null, ['Phone number', contact, h('span', { className: 'hint', text: 'An email works too.' })]),
+      h('label', null, ['Drop-off address (optional)', address, h('span', { className: 'hint', text: 'Add anything helpful, like “porch is fine” or “side door”.' })]),
       error,
       button
     ]);
